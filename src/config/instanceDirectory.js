@@ -8,6 +8,8 @@
  */
 const CATALOG_OVERRIDE_KEY = 'pbx3_catalog_url'
 const CATALOG_RECENTS_KEY = 'pbx3_catalog_recents'
+/** Session: solo / manual API login even when a catalog URL is baked into the build. */
+const SKIP_CATALOG_KEY = 'pbx3_skip_catalog'
 const MAX_CATALOG_RECENTS = 6
 
 /**
@@ -19,10 +21,36 @@ export function getDefaultInstanceDirectoryUrl() {
 }
 
 /**
+ * @returns {boolean}
+ */
+export function isCatalogSkipped() {
+  try {
+    return typeof sessionStorage !== 'undefined' && sessionStorage.getItem(SKIP_CATALOG_KEY) === '1'
+  } catch {
+    return false
+  }
+}
+
+/**
+ * Solo / manual API path for this browser tab (ignores baked + override catalog until cleared).
+ * @param {boolean} skip
+ */
+export function setCatalogSkipped(skip) {
+  try {
+    if (typeof sessionStorage === 'undefined') return
+    if (skip) sessionStorage.setItem(SKIP_CATALOG_KEY, '1')
+    else sessionStorage.removeItem(SKIP_CATALOG_KEY)
+  } catch {
+    // private mode / quota
+  }
+}
+
+/**
  * Active catalog URL: runtime override, else build-time default.
  * @returns {string|null}
  */
 export function getInstanceDirectoryUrl() {
+  if (isCatalogSkipped()) return null
   try {
     if (typeof localStorage !== 'undefined') {
       const override = (localStorage.getItem(CATALOG_OVERRIDE_KEY) ?? '').trim()
