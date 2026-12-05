@@ -13,6 +13,12 @@ import FormSelect from '@/components/forms/FormSelect.vue'
 import PanelBackLink from '@/components/PanelBackLink.vue'
 import { useUnsavedForm } from '@/composables/useUnsavedForm'
 import { refreshCommitStatusUi } from '@/utils/commitStatus'
+import {
+  datetimeLocalInTzToEpoch,
+  epochToDatetimeLocalInTz,
+  fetchSiteTimezone
+} from '@/utils/siteTime'
+import { timezoneLabel } from '@/utils/timezoneLabels'
 
 const HOLIDAY_FORCE_MODE_OPTIONS = [
   { value: 'open', label: 'Open' },
@@ -33,44 +39,31 @@ const destinationsLoading = ref(false)
 const tenantsLoading = ref(true)
 const error = ref('')
 const loading = ref(false)
+const siteTimezone = ref('UTC')
 
 const clusterValidation = useFormValidation(cluster, validateTenant)
 /** Bumps after mount so description input remounts empty (avoids browser autofill on id=description). */
 const descriptionInputKey = ref(0)
 
-/** Epoch seconds → datetime-local (local browser timezone). */
-function epochToDatetimeLocal(epoch) {
-  if (epoch == null || epoch === '') return ''
-  const d = new Date(Number(epoch) * 1000)
-  const y = d.getFullYear()
-  const m = String(d.getMonth() + 1).padStart(2, '0')
-  const day = String(d.getDate()).padStart(2, '0')
-  const h = String(d.getHours()).padStart(2, '0')
-  const min = String(d.getMinutes()).padStart(2, '0')
-  return `${y}-${m}-${day}T${h}:${min}`
-}
+const siteTzHint = computed(
+  () => timezoneLabel(siteTimezone.value) || siteTimezone.value || 'UTC'
+)
 
 function datetimeLocalToEpoch(s) {
-  if (s == null || String(s).trim() === '') return null
-  const d = new Date(String(s).trim())
-  if (Number.isNaN(d.getTime())) return null
-  return Math.floor(d.getTime() / 1000)
+  return datetimeLocalInTzToEpoch(s, siteTimezone.value)
 }
 
-function defaultHolidayStartLocal() {
-  const d = new Date()
-  d.setHours(0, 0, 0, 0)
-  return epochToDatetimeLocal(Math.floor(d.getTime() / 1000))
+function defaultHolidayBoundsInSiteTz(tz) {
+  const wall = epochToDatetimeLocalInTz(Math.floor(Date.now() / 1000), tz)
+  const day = wall.slice(0, 10) || new Date().toISOString().slice(0, 10)
+  return {
+    start: `${day}T00:00`,
+    end: `${day}T23:59`
+  }
 }
 
-function defaultHolidayEndLocal() {
-  const d = new Date()
-  d.setHours(23, 59, 0, 0)
-  return epochToDatetimeLocal(Math.floor(d.getTime() / 1000))
-}
-
-const startLocal = ref(defaultHolidayStartLocal())
-const endLocal = ref(defaultHolidayEndLocal())
+const startLocal = ref('')
+const endLocal = ref('')
 
 function toDestArrays(d) {
   if (!d || typeof d !== 'object') return {}
@@ -142,6 +135,10 @@ async function loadDestinations() {
 onMounted(async () => {
   beginHydrate()
   description.value = ''
+  siteTimezone.value = await fetchSiteTimezone()
+  const bounds = defaultHolidayBoundsInSiteTz(siteTimezone.value)
+  startLocal.value = bounds.start
+  endLocal.value = bounds.end
   await ensureFetched()
   applySchemaDefaults('holidaytimers', {
     cluster
@@ -315,6 +312,7 @@ async function onSubmit(e) {
           :step="60"
           required
         />
+        <p class="site-tz-hint">Times use site timezone: {{ siteTzHint }}</p>
       </div>
 
       <div class="actions">
@@ -391,5 +389,10 @@ async function onSubmit(e) {
 }
 .actions button.secondary:hover {
   background: #f1f5f9;
+}
+.site-tz-hint {
+  margin: 0.35rem 0 0;
+  font-size: 0.875rem;
+  color: #64748b;
 }
 </style>

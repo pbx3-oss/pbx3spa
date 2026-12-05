@@ -54,21 +54,20 @@ export function buildTimezoneOptions(ids) {
 
 /**
  * @param {{ value: string, label: string }[]} options
- * @param {string} query
- * @param {number} [limit]
+ * @param {string} query Empty → full list (commons already first from buildTimezoneOptions).
+ * @param {number} [limit] Optional cap; omit/∞ for full list (Linux-style complete zone set).
  */
-export function filterTimezoneOptions(options, query, limit = 80) {
+export function filterTimezoneOptions(options, query, limit = Infinity) {
   const q = String(query ?? '')
     .trim()
     .toLowerCase()
   const list = Array.isArray(options) ? options : []
   if (!q) {
-    // Unfiltered: common first (already first in build), then cap so the menu stays usable.
-    return list.slice(0, Math.max(limit, COMMON_TIMEZONES.length))
+    return Number.isFinite(limit) ? list.slice(0, limit) : list
   }
   const matches = list.filter((o) => {
     const hay = `${o.label} ${o.value}`.toLowerCase()
     return hay.includes(q) || q.split(/\s+/).every((part) => hay.includes(part))
   })
-  return matches.slice(0, limit)
+  return Number.isFinite(limit) ? matches.slice(0, limit) : matches
 }
