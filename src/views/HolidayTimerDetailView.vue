@@ -14,6 +14,13 @@ import DeleteConfirmModal from '@/components/DeleteConfirmModal.vue'
 import PanelBackLink from '@/components/PanelBackLink.vue'
 import { useUnsavedForm } from '@/composables/useUnsavedForm'
 import { refreshCommitStatusUi } from '@/utils/commitStatus'
+import {
+  datetimeLocalInTzToEpoch,
+  epochToDatetimeLocalInTz,
+  fetchSiteTimezone
+} from '@/utils/siteTime'
+import { timezoneLabel } from '@/utils/timezoneLabels'
+
 const HOLIDAY_FORCE_MODE_OPTIONS = [
   { value: 'open', label: 'Open' },
   { value: 'closed', label: 'Closed' }
@@ -37,11 +44,16 @@ const editRoute = ref('Operator')
 const editForceMode = ref('closed')
 const startLocal = ref('')
 const endLocal = ref('')
+const siteTimezone = ref('UTC')
 const saveError = ref('')
 const saving = ref(false)
 const deleteError = ref('')
 const deleting = ref(false)
 const confirmDeleteOpen = ref(false)
+
+const siteTzHint = computed(
+  () => timezoneLabel(siteTimezone.value) || siteTimezone.value || 'UTC'
+)
 
 const shortuid = computed(() => route.params.shortuid)
 
@@ -93,24 +105,12 @@ function toDestArrays(d) {
 
 const destinationGroups = computed(() => toDestArrays(destinations.value))
 
-/** Epoch seconds → datetime-local value (YYYY-MM-DDTHH:mm) in local time */
 function epochToDatetimeLocal(epoch) {
-  if (epoch == null || epoch === '') return ''
-  const d = new Date(Number(epoch) * 1000)
-  const y = d.getFullYear()
-  const m = String(d.getMonth() + 1).padStart(2, '0')
-  const day = String(d.getDate()).padStart(2, '0')
-  const h = String(d.getHours()).padStart(2, '0')
-  const min = String(d.getMinutes()).padStart(2, '0')
-  return `${y}-${m}-${day}T${h}:${min}`
+  return epochToDatetimeLocalInTz(epoch, siteTimezone.value)
 }
 
-/** datetime-local string → epoch seconds (local) */
 function datetimeLocalToEpoch(s) {
-  if (s == null || String(s).trim() === '') return null
-  const d = new Date(String(s).trim())
-  if (Number.isNaN(d.getTime())) return null
-  return Math.floor(d.getTime() / 1000)
+  return datetimeLocalInTzToEpoch(s, siteTimezone.value)
 }
 
 function stateDisplay(item) {
@@ -181,6 +181,7 @@ async function fetchHolidaytimer() {
 
 onMounted(async () => {
   await ensureFetched()
+  siteTimezone.value = await fetchSiteTimezone()
   await fetchTenants()
   await fetchHolidaytimer()
   if (editCluster.value) loadDestinations()
@@ -396,6 +397,7 @@ const panelTitleTenantSuffix = computed(() => {
               type="datetime-local"
               :step="60"
             />
+            <p class="site-tz-hint">Times use site timezone: {{ siteTzHint }}</p>
           </div>
 
           <div class="edit-actions">
@@ -514,5 +516,10 @@ const panelTitleTenantSuffix = computed(() => {
 .edit-actions button.action-delete:disabled {
   opacity: 0.7;
   cursor: not-allowed;
+}
+.site-tz-hint {
+  margin: 0.35rem 0 0;
+  font-size: 0.875rem;
+  color: #64748b;
 }
 </style>
