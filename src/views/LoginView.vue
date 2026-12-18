@@ -969,7 +969,6 @@ async function onSubmit(e) {
           </ul>
         </div>
 
-        <p v-if="catalogError" class="error" role="alert">{{ catalogError }}</p>
         <div v-if="showCatalogSwitcher || catalogError" class="catalog-switcher-panel">
           <label for="catalogUrlCreds">Fleet catalog URL (optional)</label>
           <input
