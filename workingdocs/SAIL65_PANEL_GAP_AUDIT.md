@@ -1,7 +1,7 @@
 # sail65 → pbx3spa Panel & Variable Gap Audit
 
 **Date:** 2026-12-18  
-**Status:** Open — pending triage (**Deliberate** vs **Erroneous** vs **Deferred**)  
+**Status:** Pass 1 triaged (2026-12-18) — Pass 2 pending (**Deliberate** vs **Erroneous** vs **Deferred**)  
 **Companion doc:** `LEGACY_PBX_PANEL_BACKLOG.md` · **Roadmap item:** `pbx3/workingdocs/TODO.md` **#0y**
 
 ## Scope & sources compared
@@ -59,22 +59,22 @@ Highest priority: these exist in `pbx3` SQLite **and** are actively referenced a
 
 | Panel (`sail65` → `pbx3spa`) | Variable / directive | Table | Runtime / API status | Notes | Verdict |
 |---|---|---|---|---|---|
-| `sarknetwork` → `NetworkView` | `edomain` | `globals` | Active in `GenClass.php:396, 493, 514` (overrides auto-detected external IP when `sendedomain=YES`; FQDN fallback). Updateable in `SysglobalController`. | `NetworkView` only shows detected `Public IP` read-only. | Pending |
-| `sarkglobal` → `SysglobalsEditView` | `operator` | `globals` | Exported by `GenClass.php:1307`. Updateable in `SysglobalController`. | **Template omission:** loaded into `editOperator` and sent back in `PUT sysglobals`, but not rendered in `<template>`. Per-tenant `cluster.operator` is editable on Tenant. | Pending |
-| `sarkglobal` → `SysglobalsEditView` | `sysop` | `globals` | Exported by `GenClass.php:1307`. Updateable in `SysglobalController`. | **Template omission:** loaded into `editSysop` and sent back in `PUT sysglobals`, but not rendered in `<template>`. Per-tenant `cluster.sysop` is editable on Tenant. | Pending |
-| `sarknetwork` → `NetworkView` | `hostname` | OS directive | `PUT syscommands/hostname` exists in `pbx3api`. | Read-only in `NetworkView`. | Pending |
-| `sarkglobal` → `TenantDetailView` / `Create` | `int_ring_delay` | `cluster` | Active in `pbx3cagi.c:2072` / `agi_sqlite.c:174` (ring time before voicemail, default `20`). Updateable in `TenantController`. | Missing from `tenantAdvanced.js`. | Pending |
-| `sarkglobal` → `TenantDetailView` / `Create` | `blind_busy` | `cluster` | Active in `pbx3cagi.c:1931` / `agi_sqlite.c:174` (blind-transfer busy bounce destination). Updateable in `TenantController`. | Missing from `tenantAdvanced.js`. | Pending |
-| `sarkglobal` → `TenantDetailView` / `Create` | `bounce_alert` | `cluster` | Active in `pbx3cagi.c:1883, 1919` / `agi_sqlite.c:174` (Alert-Info on blind-transfer bounce). Updateable in `TenantController`. | Missing from `tenantAdvanced.js`. | Pending |
-| `sarkglobal` → `TenantDetailView` / `Create` | `dynamicfeatures` | `cluster` | Active in `pbx3cagi.c:1073, 2712` / `agi_sqlite.c:176` (`__DYNAMIC_FEATURES`). Updateable in `TenantController`. | Missing from `tenantAdvanced.js`. | Pending |
-| `sarkcluster` → `TenantDetailView` / `Create` | `devicerec` | `cluster` | Active in `GenClass.php` / `pbx3cagi.c`. Updateable in `TenantController`. | Missing from `tenantAdvanced.js` (only `callrecord_1` is exposed). | Pending |
-| `sarkglobal` → `TenantDetailView` / `Create` | `padminpass`, `puserpass` | `cluster` | Active in `ProvisionKernel.php:452–453, 763` and stock provisioning streams (`snom*`, `yealink*`, `fanvil*`, `grandstream*`, `Panasonic`). Updateable in `TenantController`. | Phone browser admin/user passwords. Missing from SPA. | Pending |
-| `sarkglobal` → `TenantDetailView` / `Create` | `ldapbase`, `ldaphost`, `ldapou`, `ldapuser`, `ldappass`, `ldapanonbind`, `ldaptls` | `cluster` | `ldapbase`/`ldaphost`/`ldapou` read by `ProvisionKernel.php` and streams; `ldapuser`/`ldappass` by `LDAPHelperClass.php`. Updateable in `TenantController`. | Defined in `tenantAdvanced.js` (`LDAP_FIELDS`), intentionally parked/unrendered (see `LDAP_TENANT_PANEL_PARKED.md`). | Pending (parked) |
-| `sarkroute` → `RouteDetailView` / `Create` | `auth` | `route` | Active in `pbx3cagi.c:1118, 1128` (PIN-protected outbound route). Updateable in `RouteController`. | Missing from SPA. | Pending |
-| `sarkroute` → `RouteDetailView` / `Create` | `alternate` | `route` | Active in `pbx3cagi.c:1118, 1229` (alternate dial). Updateable in `RouteController`. | Missing from SPA *(also schema-only in `sail65`, not exposed in `sarkroute` UI)*. | Pending |
-| `sarkextension` → `ExtensionDetailView` / `Create` | `provisionwith` (`IP` \| `FQDN`) | `ipphone` | Active in `ProvisionKernel.php:729, 860` (solo LAN vs DNS `$sipdomain`/`$provurl`). Updateable in `ExtensionController`. | Missing from SPA. | Pending |
-| `sarkextension` → `ExtensionDetailView` / `Create` | `abstimeout` | `ipphone` | Active in `pbx3cagi.c:1099`. **Not** in `ExtensionController::$updateableColumns`. | Missing from SPA and API controller allowlist. | Pending |
-| `sarkextension` → `ExtensionDetailView` | `pkey` (rename / `newkey`) | `ipphone` | Updateable in `ExtensionController::$updateableColumns`. | Read-only on `ExtensionDetailView` (editable in `sarkextension`). | Pending |
+| `sarknetwork` → `NetworkView` | `edomain` | `globals` | Active in `GenClass.php:396, 493, 514` (overrides auto-detected external IP when `sendedomain=YES`; FQDN fallback). On `Sysglobal` model, **not** yet in `SysglobalController::$updateableColumns`. | `NetworkView` only shows detected `Public IP` read-only. | Erroneous (expose in `NetworkView` only + add to `SysglobalController::$updateableColumns`; also move `sendedomain` from `SysglobalsEditView` → `NetworkView` so both NAT controls stay in one panel) |
+| `sarkglobal` → `SysglobalsEditView` | `operator` | `globals` | Exported by `GenClass.php` `$displayglobals` (nothing in `pbx3cagi` reads `globals.operator`). Updateable in `SysglobalController`. | **Template omission:** loaded into `editOperator` and sent back in `PUT sysglobals`, but not rendered in `<template>`. Per-tenant `cluster.operator` is editable on Tenant. *(Minor cleanup: drop unused `editOperator` ref + `GenClass` export.)* | Deliberate (globals should not hold extensions; use `cluster.operator`) |
+| `sarkglobal` → `SysglobalsEditView` | `sysop` | `globals` | Exported by `GenClass.php` `$displayglobals` (nothing in `pbx3cagi` reads `globals.sysop`). Updateable in `SysglobalController`. | **Template omission:** loaded into `editSysop` and sent back in `PUT sysglobals`, but not rendered in `<template>`. Per-tenant `cluster.sysop` is editable on Tenant. *(Minor cleanup: drop unused `editSysop` ref + `GenClass` export.)* | Deliberate (globals should not hold extensions; use `cluster.sysop`) |
+| `sarknetwork` → `NetworkView` | `hostname` | OS directive | `PUT syscommands/hostname` exists in `pbx3api`. | Read-only in `NetworkView`. | Deliberate (locked in `NETWORK_SYSGLOBALS_OVERLAP.md`; does not update `globals.fqdn`) |
+| `sarkglobal` → `TenantDetailView` / `Create` | `int_ring_delay` | `cluster` | Active in `pbx3cagi.c:2072` / `agi_sqlite.c:174` (ring time before voicemail, default `20`). Updateable in `TenantController`. | Missing from `tenantAdvanced.js`. | Erroneous (expose in `tenantAdvanced.js`) |
+| `sarkglobal` → `TenantDetailView` / `Create` | `blind_busy` | `cluster` | Active in `pbx3cagi.c:1931` / `agi_sqlite.c:174` (blind-transfer busy bounce destination). Updateable in `TenantController`. | Missing from `tenantAdvanced.js`. | Deferred (future option) |
+| `sarkglobal` → `TenantDetailView` / `Create` | `bounce_alert` | `cluster` | Active in `pbx3cagi.c:1883, 1919` / `agi_sqlite.c:174` (Alert-Info on blind-transfer bounce). Updateable in `TenantController`. | Missing from `tenantAdvanced.js`. | Deferred (future option) |
+| `sarkglobal` → `TenantDetailView` / `Create` | `dynamicfeatures` | `cluster` | Active in `pbx3cagi.c:1073, 2712` / `agi_sqlite.c:176` (`__DYNAMIC_FEATURES`). Updateable in `TenantController`. | Missing from `tenantAdvanced.js`. | Deferred (future option) |
+| `sarkcluster` → `TenantDetailView` / `Create` | `devicerec` | `cluster` | **Unused on `cluster`** (audit misattributed `queue.devicerec` in `GenClass.php:1693` and `ipphone`/`queue.devicerec` in `pbx3cagi.c:2228, 2240`; `agi_sqlite.c` reads `cluster.callrecord_1`, not `cluster.devicerec`). Updateable in `TenantController`. | Missing from `tenantAdvanced.js` (`callrecord_1` is the active tenant setting). | Deliberate (unused at runtime; `cluster.callrecord_1` owns tenant default) |
+| `sarkglobal` → `TenantDetailView` / `Create` | `padminpass`, `puserpass` | `cluster` | Active in `ProvisionKernel.php:452–453, 763` and stock provisioning streams (`snom*`, `yealink*`, `fanvil*`, `grandstream*`, `Panasonic`). Updateable in `TenantController`. | Phone browser admin/user passwords. Missing from SPA. | Deferred (future option) |
+| `sarkglobal` → `TenantDetailView` / `Create` | `ldapbase`, `ldaphost`, `ldapou`, `ldapuser`, `ldappass`, `ldapanonbind`, `ldaptls` | `cluster` | `ldapbase`/`ldaphost`/`ldapou` read by `ProvisionKernel.php` and streams; `ldapuser`/`ldappass` by `LDAPHelperClass.php`. Updateable in `TenantController`. | Defined in `tenantAdvanced.js` (`LDAP_FIELDS`), intentionally parked/unrendered (see `LDAP_TENANT_PANEL_PARKED.md`). | Deferred (parked) |
+| `sarkroute` → `RouteDetailView` / `Create` | `auth` | `route` | Active in `pbx3cagi.c:1118, 1128` (PIN-protected outbound route). Updateable in `RouteController`. | Missing from SPA. | Deliberate (not implementing unless customer requirement) |
+| `sarkroute` → `RouteDetailView` / `Create` | `alternate` | `route` | Active in `pbx3cagi.c:1118, 1229` (alternate dial). Updateable in `RouteController`. | Missing from SPA *(also schema-only in `sail65`, not exposed in `sarkroute` UI)*. | Deliberate (not implementing unless customer requirement) |
+| `sarkextension` → `ExtensionDetailView` / `Create` | `provisionwith` (`IP` \| `FQDN`) | `ipphone` | Active in `ProvisionKernel.php:729, 860` (solo LAN vs DNS `$sipdomain`/`$provurl`; ignored on fleet). Updateable in `ExtensionController`. | Missing from SPA. | Erroneous (expose `IP` \| `FQDN` on solo; hide or mark unused on fleet) |
+| `sarkextension` → `ExtensionDetailView` / `Create` | `abstimeout` | `ipphone` | Active in `pbx3cagi.c:1099` (`0` = bar extension, e.g. billing spend limit; `NULL` = inherit `cluster.abstimeout`). **Not** in `ExtensionController::$updateableColumns` (and guarded on `Extension` model). **Bug:** `sqlite_create_tenant.sql:242` and `Extension.php:27` default to `1440` (24 min) instead of `NULL` / tenant value (`14400`), silently capping outbound calls. | Missing from SPA and API controller allowlist. | Erroneous (fix default `1440` → `NULL` to inherit tenant or copy tenant value; allow via `ExtensionController` API so billing/user can set `0` or override; expose in SPA) |
+| `sarkextension` → `ExtensionDetailView` | `pkey` (rename / `newkey`) | `ipphone` | Updateable in `ExtensionController::$updateableColumns`. | Read-only on `ExtensionDetailView` (editable in `sarkextension`). | Erroneous (allow renaming extension number on `ExtensionDetailView`; check `ext_len`, uniqueness per cluster, and any references when implementing) |
 
 ---
 
@@ -90,7 +90,7 @@ Highest priority: these exist in `pbx3` SQLite **and** are actively referenced a
 | `globals` | `vcl` | Referenced in `installer.sh` only. | Pending |
 | `globals` | `voipmax` | Intentionally hidden; replaced by `maxin`/`maxout` (`CALL_CONCURRENCY_LIMITS_REQUIREMENTS.md`). | Pending (locked) |
 | `globals` | `fqdn` | Read-only in `SysglobalsEditView` (was editable in `sarknetwork`). | Pending |
-| `cluster` | `monitor_out`, `monitor_stage`, `leasedhdtime` | **Create vs Detail mismatch:** `MONITORING_FIELDS` is rendered on `TenantCreateView`, omitted from `TenantDetailView`. Currently unused in runtime. | Pending |
+| `cluster` | `monitor_out`, `monitor_stage`, `leasedhdtime` | **Create vs Detail mismatch:** `MONITORING_FIELDS` is rendered on `TenantCreateView`, omitted from `TenantDetailView`. Currently unused in runtime. | Deferred — add `TODO.md` item to review & rationalise call recording/monitoring (Asterisk is `MixMonitor`-only now; legacy `Monitor` complexity no longer needed; also check `trunks.devicerec` / `inroutes.devicerec` which are exposed in SPA but unread by `pbx3cagi`/`GenClass`). **Add SIPp test note** (also mirror to `sipplabs`): verify recording pathways end-to-end — `cluster.callrecord_1` acts as tenant default, and per-device `devicerec` (`default`/`None`/`Inbound`/`Outbound`/`Both`) overrides the tenant default as expected. |
 | `cluster` | `chanmax`, `voip_max` | Intentionally hidden; replaced by `maxin`/`maxout`. | Pending (locked) |
 | `cluster` | `include` | Replaced by `dialalias` / Site Groups. | Pending (locked) |
 | `cluster` | `pickupgroup` | Replaced by `ipphone.named_call_group` / `named_pickup_group`. | Pending (locked) |
@@ -178,10 +178,10 @@ Reported for completeness so nothing accidentally dropped is missed.
 
 | Field | `sail65` options | `pbx3spa` options / behavior | Verdict |
 |---|---|---|---|
-| `cluster.callrecord_1` | `None`, `OTR`, `OTRR`, `In`, `Out`, `Both` | `None`, `In`, `Out`, `Both` (`OTR`/`OTRR` removed) | Pending |
-| `devicerec` (Extension / Trunk) | Includes `OTR`, `OTRR` | Coerces `OTR`/`OTRR` → `Both` | Pending |
-| `devicerec` (Queue / Inbound Route) | Includes `OTR`, `OTRR` | Coerces `OTR`/`OTRR` → `default` | Pending |
-| `cluster.play_busy`, `cluster.play_congested` | 3-way: `YES`, `NO`, `SIGNAL` | Binary: `YES`, `NO` (`1` / `0`) | Pending |
+| `cluster.callrecord_1` | `None`, `OTR`, `OTRR`, `In`, `Out`, `Both` | `None`, `In`, `Out`, `Both` (`OTR`/`OTRR` removed) | Deliberate (`OTR`/`OTRR` gone; `None`/`In`/`Out`/`Both` only) |
+| `devicerec` (Extension / Trunk) | Includes `OTR`, `OTRR` | Coerces `OTR`/`OTRR` → `Both` | Deliberate (`OTR`/`OTRR` gone) |
+| `devicerec` (Queue / Inbound Route) | Includes `OTR`, `OTRR` | Coerces `OTR`/`OTRR` → `default` | Deliberate (`OTR`/`OTRR` gone) |
+| `cluster.play_busy`, `cluster.play_congested` | 3-way: `YES`, `NO`, `SIGNAL` | Binary: `YES`, `NO` (`1` / `0`) | Deliberate (`SIGNAL` is not supported in `pbx3cagi`, `agi_sqlite.c` maps `INTEGER` to `YES`/`NO`, and `pbx3cagi.c` has no `SIGNAL` branch; note: remove stale `SIGNAL` mention from `tt_help_core`) |
 
 ---
 
@@ -219,7 +219,7 @@ Reported for completeness so nothing accidentally dropped is missed.
 
 Reference only — these are present in `pbx3spa` under a different screen:
 
-- `globals.sendedomain`: `sarknetwork` → `SysglobalsEditView`
+- `globals.sendedomain`: `sarknetwork` → `SysglobalsEditView` *(triage 2026-12-18: move back to `NetworkView` alongside `globals.edomain` so all NAT/network fields live in one panel)*
 - `globals.sitename`: `sarkglobal` → `NetworkView` (editable on solo only; read-only on fleet)
 - `start` / `stop` / `reboot`: `sarkglobal` / `sarknetwork` → `DashboardView`
 - SIP capture on/off (`sipcapIsOn` / `sipcapIsOff`): `sarkglobal` → `LogsListView` (`armSip` / `disarmSip`)
