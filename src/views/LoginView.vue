@@ -8,6 +8,7 @@ import {
   getDefaultInstanceDirectoryUrl,
   setInstanceDirectoryUrl,
   clearInstanceDirectoryOverride,
+  setCatalogSkipped,
   loadCatalogRecents,
   getDefaultApiBaseUrl
 } from '@/config/instanceDirectory'
@@ -375,9 +376,10 @@ function chooseSignInToTenant() {
 function applyCatalogUrl(url) {
   const next = String(url ?? catalogUrlDraft.value ?? '').trim()
   if (!next) {
-    error.value = 'Enter a catalog URL (instance-index.json), or reset to the default.'
+    error.value = 'Enter a catalog URL (instance-index.json), reset to default, or continue without catalog.'
     return
   }
+  setCatalogSkipped(false)
   setInstanceDirectoryUrl(next)
   directoryUrl.value = getInstanceDirectoryUrl()
   catalogUrlDraft.value = directoryUrl.value ?? ''
@@ -392,6 +394,7 @@ function applyCatalogUrl(url) {
 
 function resetCatalogToDefault() {
   clearInstanceDirectoryOverride()
+  setCatalogSkipped(false)
   directoryUrl.value = getInstanceDirectoryUrl()
   catalogUrlDraft.value = directoryUrl.value ?? ''
   catalogRecents.value = loadCatalogRecents()
@@ -404,6 +407,22 @@ function resetCatalogToDefault() {
   }
   step.value = 'loading'
   void loadCatalog()
+}
+
+/** Catalog down / solo soak — enter API URL without fixing fleet catalog first. */
+function continueWithoutCatalog() {
+  setCatalogSkipped(true)
+  directoryUrl.value = null
+  catalogUrlDraft.value = ''
+  catalogError.value = ''
+  catalogInstances.value = []
+  selectedInstance.value = null
+  showManualApiUrl.value = true
+  showCatalogSwitcher.value = false
+  error.value = ''
+  const def = getDefaultApiBaseUrl()
+  if (def) baseUrl.value = resolveApiBaseUrl(def)
+  step.value = 'credentials'
 }
 
 function chooseFleetConsole() {
@@ -918,6 +937,14 @@ async function onSubmit(e) {
         <button type="button" class="btn-link" @click="showManualApiUrl = true; step = 'credentials'">
           Enter API URL manually
         </button>
+        <button
+          v-if="catalogError"
+          type="button"
+          class="btn-primary"
+          @click="continueWithoutCatalog"
+        >
+          Continue without catalog
+        </button>
       </section>
 
       <!-- Credentials -->
@@ -942,8 +969,9 @@ async function onSubmit(e) {
           </ul>
         </div>
 
+        <p v-if="catalogError" class="error" role="alert">{{ catalogError }}</p>
         <div v-if="showCatalogSwitcher || catalogError" class="catalog-switcher-panel">
-          <label for="catalogUrlCreds">Fleet catalog URL</label>
+          <label for="catalogUrlCreds">Fleet catalog URL (optional)</label>
           <input
             id="catalogUrlCreds"
             v-model="catalogUrlDraft"
@@ -955,6 +983,9 @@ async function onSubmit(e) {
           <div class="catalog-switcher-actions">
             <button type="button" class="btn-secondary" @click="applyCatalogUrl()">
               Use this catalog
+            </button>
+            <button type="button" class="btn-primary" @click="continueWithoutCatalog">
+              Continue without catalog
             </button>
             <button
               v-if="bakedCatalogUrl"

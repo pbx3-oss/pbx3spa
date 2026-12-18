@@ -10,11 +10,14 @@ import DeleteConfirmModal from '@/components/DeleteConfirmModal.vue'
 import ListLoadingState from '@/components/ListLoadingState.vue'
 import { exportListToCsv } from '@/utils/exportCsv'
 import { refreshCommitStatusUi } from '@/utils/commitStatus'
+import { fetchSiteTimezone, formatEpochInTimeZone } from '@/utils/siteTime'
+import { timezoneLabel } from '@/utils/timezoneLabels'
 
 const { filterText } = useStickyFilter('holidaytimers')
 const toast = useToastStore()
 const holidaytimers = ref([])
 const tenants = ref([])
+const siteTimezone = ref('UTC')
 const loading = ref(true)
 const error = ref('')
 const deleteError = ref('')
@@ -22,6 +25,10 @@ const deletingShortuid = ref(null)
 const confirmDeleteShortuid = ref(null)
 const exportPdfLoading = ref(false)
 const { sortKey, sortOrder } = useStickySort('holidaytimers', { defaultKey: 'stime' })
+
+const siteTzHint = computed(
+  () => timezoneLabel(siteTimezone.value) || siteTimezone.value || 'UTC'
+)
 
 const clusterToTenantPkey = computed(() => {
   const map = new Map()
@@ -39,13 +46,9 @@ function tenantPkeyDisplay(item) {
   return clusterToTenantPkey.value.get(String(cl)) ?? cl
 }
 
-/** Format epoch seconds as local date-time string. */
+/** Format epoch seconds in instance site timezone (Network panel). */
 function formatEpoch(epoch) {
-  if (epoch == null || epoch === '') return '—'
-  const n = Number(epoch)
-  if (Number.isNaN(n)) return '—'
-  const d = new Date(n * 1000)
-  return d.toLocaleString(undefined, { dateStyle: 'short', timeStyle: 'short' })
+  return formatEpochInTimeZone(epoch, siteTimezone.value)
 }
 
 /** State: IDLE or *INUSE* when now is between stime and etime. */
@@ -166,10 +169,13 @@ async function loadHolidaytimers() {
   loading.value = true
   error.value = ''
   try {
-    const [htRes, tRes] = await Promise.all([
-      getApiClient().get('holidaytimers'),
-      loadTenantOptions()
+    const api = getApiClient()
+    const [htRes, tRes, tz] = await Promise.all([
+      api.get('holidaytimers'),
+      loadTenantOptions(),
+      fetchSiteTimezone(api)
     ])
+    siteTimezone.value = tz
     holidaytimers.value = normalizeList(htRes, 'holidaytimers') || normalizeList(htRes)
     tenants.value = normalizeList(tRes, 'tenants')
   } catch (err) {
@@ -212,6 +218,7 @@ onMounted(loadHolidaytimers)
   <div class="list-view">
     <header class="list-header">
       <h1>Holiday timers</h1>
+      <p class="tz-hint">Start/end shown in site timezone: {{ siteTzHint }}</p>
       <p class="toolbar">
         <router-link :to="{ name: 'holidaytimer-create' }" class="add-btn">Create</router-link>
         <button
@@ -457,6 +464,11 @@ onMounted(loadHolidaytimers)
 }
 .list-header {
   margin: 0;
+}
+.tz-hint {
+  margin: 0.35rem 0 0;
+  font-size: 0.875rem;
+  color: #64748b;
 }
 .list-states,
 .list-body {
