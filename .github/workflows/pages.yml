@@ -1,4 +1,5 @@
 # Deploy pbx3spa to GitHub Pages (custom domain app.pbx3.com).
+# Also supports manual workflow_dispatch when needed.
 name: pages
 
 on:
