@@ -41,6 +41,7 @@ const error = ref('')
 const editCluster = ref('')
 const editDesc = ref('')
 const editDescription = ref('')
+const editAbstimeout = ref('')
 const editCallmax = ref('')
 const editActive = ref('YES')
 const editTransport = ref('udp')
@@ -216,6 +217,8 @@ async function fetchExtension() {
     editCluster.value = tenantPkey ?? 'default'
     editDesc.value = ext?.desc ?? ext?.description ?? ''
     editDescription.value = ext?.description ?? ''
+    editAbstimeout.value =
+      ext?.abstimeout != null && ext?.abstimeout !== '' ? String(ext.abstimeout) : ''
     editCallmax.value = ext?.callmax != null && ext?.callmax !== '' ? String(ext.callmax) : ''
     editActive.value = ext?.active ?? 'YES'
     editTransport.value = ext?.transport ?? 'udp'
@@ -365,12 +368,19 @@ async function saveEdit(e) {
   saveError.value = ''
   saving.value = true
   try {
+    const rawAbstimeout = String(editAbstimeout.value ?? '').trim()
     const body = {
       pkey: extension.value?.pkey,
       cluster: editCluster.value.trim(),
       device: extension.value?.device ?? 'General SIP',
       desc: editDesc.value.trim() || undefined,
       description: editDescription.value.trim() || undefined,
+      abstimeout:
+        rawAbstimeout === ''
+          ? null
+          : /^\d+$/.test(rawAbstimeout)
+            ? parseInt(rawAbstimeout, 10)
+            : rawAbstimeout,
       callmax: editCallmax.value.trim() ? parseInt(editCallmax.value, 10) : undefined,
       active: editActive.value,
       transport: editTransport.value,
@@ -1033,6 +1043,15 @@ const panelTitleTenantSuffix = computed(() => {
               type="text"
               inputmode="numeric"
               placeholder="e.g. 3"
+            />
+            <FormField
+              id="edit-abstimeout"
+              v-model="editAbstimeout"
+              label="Call timeout (seconds)"
+              type="text"
+              inputmode="numeric"
+              placeholder="Inherit tenant"
+              hint="Leave blank to inherit the tenant timeout. Set to 0 to bar outbound calls on this extension."
             />
             <FormField
               id="edit-named_call_group"
