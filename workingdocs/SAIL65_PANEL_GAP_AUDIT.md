@@ -1,7 +1,7 @@
 # sail65 → pbx3spa Panel & Variable Gap Audit
 
 **Date:** 2026-12-18  
-**Status:** Pass 1 triaged (2026-12-18); remaining Erroneous fixes implemented (2026-12-19) — Pass 2 pending  
+**Status:** Pass 1 triaged (2026-12-18); remaining Erroneous fixes implemented (2026-12-19) — Pass 2 pending. `sarkfail2ban` pulled out as product TODO **0aa** (2026-12-19).  
 **Companion doc:** `LEGACY_PBX_PANEL_BACKLOG.md` · **Roadmap item:** `pbx3/workingdocs/TODO.md` **#0y**
 
 ## Scope & sources compared
@@ -48,7 +48,7 @@ These are mostly Create-time ergonomics, operational directives, list-column omi
 - **Extensions (actions & Create extras)** — `vdelete`, `vreset`, `notify`, `sync`, `rlse`, `xref`, bulk create (`blksize`, `macblock`), `adopt`, `vxtdevice`, `Custom`, and `extalert`/`sndcreds` on Create.
 - **Custom Apps** (`CustomAppDetailView`) — `xref` only.
 - **Class of Service** (`ClassOfServiceDetailView` / `ClassOfServiceCreateView`) — `defaultopen`/`defaultclosed` are intentionally replaced by `CosProfile*`; low-priority cleanup of unused Vue refs and API allowlist only.
-- **Unported / parked panels (§6)** — `sarkmcast` (`page` table still exists in DB), `sarkldap` (plus parked `LDAP_FIELDS` on Tenant), `sarkfail2ban`, `sarkfqdnwlist`, `sarkipblacklist`, `sarkpcap`, `sarkshell`, `sarkfreset`, `sarkwallboard`.
+- **Unported / parked panels (§6)** — `sarkmcast` (`page` table still exists in DB), `sarkldap` (plus parked `LDAP_FIELDS` on Tenant), `sarkfail2ban` (**0aa** — singleton need; fleet if the home accepts traffic from elsewhere), `sarkfqdnwlist`, `sarkipblacklist`, `sarkpcap`, `sarkshell`, `sarkfreset`, `sarkwallboard`.
 - **Sanity-check last (§2 unused, §3 removed, §6 retired)** — confirms nothing was dropped accidentally; no urgent UI work expected.
 
 ---
@@ -194,7 +194,7 @@ Reported for completeness so nothing accidentally dropped is missed.
 |---|---|---|---|
 | `sarkmcast` | Multicast paging | `page` table still exists; no UI or API route | Pending |
 | `sarkldap` | Directory CRUD | Parked | Pending |
-| `sarkfail2ban` | Instance Fail2Ban status / unban / whitelist / mail toggle | Not in instance SPA *(SBC admin has its own)* | Pending |
+| `sarkfail2ban` | Instance Fail2Ban status / unban / whitelist / mail toggle | Not in instance SPA *(SBC admin has its own)* | Deferred — product TODO **0aa**: needed on singletons; also on a fleet member that accepts traffic from elsewhere. Do not replace SBC admin Fail2ban. |
 | `sarkfqdnwlist` | Dynamic FQDN whitelist (`pbx3_inline_fqdn`) | No UI | Pending |
 | `sarkipblacklist` | IP blacklist | No UI *(distinct from `clid_block` / `ClidBlocks*`)* | Pending |
 | `sarkpcap` | SIP PCAP log viewer / filter | Partial: arm/disarm & archive in `LogsListView` | Pending |
