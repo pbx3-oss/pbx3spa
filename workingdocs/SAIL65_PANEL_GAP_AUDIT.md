@@ -85,6 +85,7 @@ Highest priority: these exist in `pbx3` SQLite **and** are actively referenced a
 | `globals` | `fqdninspect` | Legacy `installer.sh` / `update-fqdn-inline.sh` only (UFW replaced Shorewall). | Pending |
 | `globals` | `fqdnprov`, `natdefault`, `natparams`, `pwdlen`, `sipdriver`, `logopts` | Unused in `pbx3` runtime (`pwdlen` deprecated; `sipdriver` is PJSIP-only). | Pending |
 | `globals` | `bindaddr` | `GenClass.php` reads `staticipv4`, not `bindaddr`. | Pending |
+| `globals` | `abstimeout` | Exported in `GenClass.php:1360`, unused at runtime (`pbx3cagi` reads `cluster.abstimeout` and `ipphone.abstimeout`; schema notes `**MOVED**`). Removed from `SysglobalsEditView` (2026-12-18). | Deliberate (moved to `cluster` / `ipphone`) |
 | `globals` | `syspass` | Exported in `GenClass.php:1307`, but `pbx3cagi` reads `cluster.syspass` (editable on Tenant). | Pending |
 | `globals` | `userotp` | Referenced in `HelperClass.php` only. | Pending |
 | `globals` | `vcl` | Referenced in `installer.sh` only. | Pending |
