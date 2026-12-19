@@ -36,6 +36,7 @@ const callerid = ref('')
 const cellphone = ref('')
 const celltwin = ref('OFF')
 const devicerec = ref('None')
+const abstimeout = ref('')
 const protocol = ref('IPV4')
 const vmailfwd = ref('')
 const namedCallGroup = ref('ALL')
@@ -154,6 +155,7 @@ function resetForm() {
   cellphone.value = ''
   celltwin.value = 'OFF'
   devicerec.value = 'None'
+  abstimeout.value = ''
   protocol.value = 'IPV4'
   vmailfwd.value = ''
   namedCallGroup.value = 'ALL'
@@ -245,6 +247,10 @@ async function onSubmit(e) {
     if (callerid.value.trim()) body.callerid = callerid.value.trim()
     if (cellphone.value.trim()) body.cellphone = cellphone.value.trim()
     if (vmailfwd.value.trim()) body.vmailfwd = vmailfwd.value.trim()
+    const rawAbstimeout = String(abstimeout.value ?? '').trim()
+    if (rawAbstimeout !== '') {
+      body.abstimeout = /^\d+$/.test(rawAbstimeout) ? parseInt(rawAbstimeout, 10) : rawAbstimeout
+    }
     body.named_call_group = namedCallGroup.value.trim() || 'ALL'
     body.named_pickup_group = namedPickupGroup.value.trim() || 'ALL'
     if (cosProfile.value.trim()) body.cos_profile = cosProfile.value.trim()
@@ -415,6 +421,15 @@ function onKeydown(e) {
           v-model="devicerec"
           label="Devicerec"
           :options="['default', 'None', 'Inbound', 'Outbound', 'Both']"
+        />
+        <FormField
+          id="abstimeout"
+          v-model="abstimeout"
+          label="Call timeout (seconds)"
+          type="text"
+          inputmode="numeric"
+          placeholder="Inherit tenant"
+          hint="Leave blank to inherit the tenant timeout. Set to 0 to bar outbound calls on this extension."
         />
         <FormField
           id="named_call_group"
