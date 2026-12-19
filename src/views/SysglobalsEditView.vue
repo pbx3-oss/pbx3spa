@@ -23,7 +23,6 @@ const saving = ref(false)
 const saveError = ref('')
 
 // Editable and display-only (read-only) fields
-const editAbstimeout = ref('')
 const editEmergency = ref('')
 const editDefaultOutboundDialplan = ref('')
 const editLanguage = ref('')
@@ -61,7 +60,6 @@ function syncEditFromSysglobal() {
   const g = sysglobal.value
 
   // API returns lowercase keys (schema standardised on lowercase)
-  editAbstimeout.value = g.abstimeout != null ? String(g.abstimeout) : ''
   editEmergency.value = g.emergency ?? ''
   editDefaultOutboundDialplan.value = g.default_outbound_dialplan ?? ''
   editLanguage.value = g.language ?? ''
@@ -137,10 +135,6 @@ async function saveEdit(e) {
     const body = {}
 
     // Send all fields - empty strings become null for nullable fields
-    body.abstimeout =
-      editAbstimeout.value !== '' && editAbstimeout.value != null
-        ? parseInt(editAbstimeout.value, 10)
-        : null
     body.emergency =
       editEmergency.value && editEmergency.value.trim() !== '' ? editEmergency.value.trim() : null
     body.default_outbound_dialplan =
@@ -324,12 +318,6 @@ onMounted(fetchSysglobal)
       <h2 class="detail-heading">SIP</h2>
       <div class="form-fields">
         <FormField id="edit-sipflood" v-model="editSipflood" label="SIP Flood Protection" />
-        <FormField
-          id="edit-abstimeout"
-          v-model="editAbstimeout"
-          type="number"
-          label="Absolute Timeout"
-        />
         <FormField
           id="edit-maxin"
           v-model="editMaxin"
