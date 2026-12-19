@@ -15,12 +15,14 @@ import FormSegmentedPill from '@/components/forms/FormSegmentedPill.vue'
 import FormToggle from '@/components/forms/FormToggle.vue'
 import FormReadonly from '@/components/forms/FormReadonly.vue'
 import PanelBackLink from '@/components/PanelBackLink.vue'
+import { useFleetPosture } from '@/composables/useFleetPosture'
 import { useUnsavedForm } from '@/composables/useUnsavedForm'
 import { refreshCommitStatusUi } from '@/utils/commitStatus'
 
 const router = useRouter()
 const toast = useToastStore()
 const { ensureFetched, applySchemaDefaults, getSchema } = useSchema()
+const { loadFleetPosture, isFleetNode } = useFleetPosture()
 const { markDirty, beginHydrate, markClean } = useUnsavedForm()
 const extensionType = ref('SIP')
 const pkey = ref('')
@@ -38,6 +40,7 @@ const celltwin = ref('OFF')
 const devicerec = ref('None')
 const abstimeout = ref('')
 const protocol = ref('IPV4')
+const provisionwith = ref('IP')
 const vmailfwd = ref('')
 const namedCallGroup = ref('ALL')
 const namedPickupGroup = ref('ALL')
@@ -46,6 +49,10 @@ const cosProfiles = ref([])
 const cosProfilesLoading = ref(false)
 const cosError = ref('')
 const hasCellphone = computed(() => String(cellphone.value ?? '').trim() !== '')
+const fleetReady = ref(false)
+const showProvisionwith = computed(
+  () => fleetReady.value && extensionType.value === 'SIP' && !isFleetNode()
+)
 const tenants = ref([])
 const tenantsLoading = ref(true)
 const error = ref('')
@@ -157,6 +164,7 @@ function resetForm() {
   devicerec.value = 'None'
   abstimeout.value = ''
   protocol.value = 'IPV4'
+  provisionwith.value = 'IP'
   vmailfwd.value = ''
   namedCallGroup.value = 'ALL'
   namedPickupGroup.value = 'ALL'
@@ -182,9 +190,22 @@ async function loadTenants() {
   }
 }
 
+async function seedProvisionwithDefault() {
+  try {
+    const g = await getApiClient().get('sysglobals')
+    const fqdnprov = g?.fqdnprov != null ? String(g.fqdnprov).trim().toUpperCase() : ''
+    provisionwith.value = fqdnprov === 'YES' ? 'FQDN' : 'IP'
+  } catch {
+    provisionwith.value = 'IP'
+  }
+}
+
 onMounted(async () => {
   beginHydrate()
   await ensureFetched()
+  await loadFleetPosture()
+  fleetReady.value = true
+  await seedProvisionwithDefault()
   applySchemaDefaults('extensions', {
     cluster,
     active,
@@ -244,6 +265,9 @@ async function onSubmit(e) {
     if (extensionType.value === 'SIP' && macaddr.value.trim()) {
       body.macaddr = macaddr.value.trim().replace(/[^0-9a-fA-F]/g, '')
     }
+    if (showProvisionwith.value) {
+      body.provisionwith = provisionwith.value === 'FQDN' ? 'FQDN' : 'IP'
+    }
     if (callerid.value.trim()) body.callerid = callerid.value.trim()
     if (cellphone.value.trim()) body.cellphone = cellphone.value.trim()
     if (vmailfwd.value.trim()) body.vmailfwd = vmailfwd.value.trim()
@@ -259,6 +283,7 @@ async function onSubmit(e) {
     refreshCommitStatusUi()
     beginHydrate()
     resetForm()
+    await seedProvisionwithDefault()
     await markClean()
     window.scrollTo({ top: 0, behavior: 'smooth' })
   } catch (err) {
@@ -370,6 +395,14 @@ function onKeydown(e) {
           label="MAC address (optional)"
           type="text"
           placeholder="e.g. 001122334455 (12 hex digits)"
+        />
+        <FormSegmentedPill
+          v-if="showProvisionwith"
+          id="provisionwith"
+          v-model="provisionwith"
+          label="Provision with"
+          help-pkey="provisionwith"
+          :options="['IP', 'FQDN']"
         />
       </div>
 

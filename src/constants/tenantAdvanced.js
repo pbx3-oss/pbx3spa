@@ -32,6 +32,7 @@ export const CLUSTER_CREATE_DEFAULTS = {
   localarea: '',
   localdplan: '',
   ext_len: '3',
+  int_ring_delay: '20',
   lterm: false,
   maxin: '30',
   maxout: '30',
@@ -64,6 +65,7 @@ export const CLUSTER_CREATE_DEFAULTS = {
 // Timers (after Settings, before Advanced). Alphabetical by label.
 export const TIMERS_KEYS = [
   'abstimeout',
+  'int_ring_delay',
   'ivr_digit_wait',
   'ivr_key_wait',
   'masteroclo',
@@ -81,7 +83,8 @@ export const TIMERS_FIELDS = [
     options: ['AUTO', 'CLOSED'],
     helpPkey: 'masterclose'
   },
-  { key: 'ringdelay', label: 'Ring delay', type: 'number' }
+  { key: 'ringdelay', label: 'Ring delay', type: 'number' },
+  { key: 'int_ring_delay', label: 'Ring time before voicemail', type: 'number' }
 ]
 
 // Call recording (after Advanced, before Call control). Alphabetical by label.

@@ -6,7 +6,7 @@ import { useSchema } from '@/composables/useSchema'
 import { useToastStore } from '@/stores/toast'
 import { loadTenantOptions } from '@/utils/loadTenantOptions'
 import { normalizeList } from '@/utils/listResponse'
-import { firstErrorMessage } from '@/utils/formErrors'
+import { fieldErrors, firstErrorMessage } from '@/utils/formErrors'
 import { maskSipPassword, sipPasswordFieldValue } from '@/utils/maskSipPassword'
 import FormField from '@/components/forms/FormField.vue'
 import FormSelect from '@/components/forms/FormSelect.vue'
@@ -19,10 +19,14 @@ import DeleteConfirmModal from '@/components/DeleteConfirmModal.vue'
 import PanelBackLink from '@/components/PanelBackLink.vue'
 import DetailActiveStatusBar from '@/components/DetailActiveStatusBar.vue'
 import { useAuthStore } from '@/stores/auth'
+import { useFleetPosture } from '@/composables/useFleetPosture'
+import { useFormValidation } from '@/composables/useFormValidation'
+import { validateExtensionPkey } from '@/utils/validation'
 import { useUnsavedForm } from '@/composables/useUnsavedForm'
 import { refreshCommitStatusUi } from '@/utils/commitStatus'
 const route = useRoute()
 const auth = useAuthStore()
+const { loadFleetPosture, isFleetNode } = useFleetPosture()
 const { getSchema, ensureFetched } = useSchema()
 const { markDirty, beginHydrate, markClean } = useUnsavedForm()
 
@@ -39,6 +43,8 @@ const runtimeError = ref('')
 const loading = ref(true)
 const error = ref('')
 const editCluster = ref('')
+const editPkey = ref('')
+const editProvisionwith = ref('IP')
 const editDesc = ref('')
 const editDescription = ref('')
 const editAbstimeout = ref('')
@@ -121,6 +127,20 @@ const sndcredsOptions = [
 const showProvisionPanel = computed(
   () => !isWebRtcExtension.value
 )
+const fleetReady = ref(false)
+const showProvisionwith = computed(
+  () => fleetReady.value && !isWebRtcExtension.value && !isFleetNode()
+)
+const tenantExtLen = computed(() => {
+  const keys = [editCluster.value, extension.value?.tenant_pkey, extension.value?.cluster]
+    .filter((v) => v != null && String(v).trim() !== '')
+    .map((v) => String(v).trim())
+  const t = tenants.value.find((row) =>
+    keys.some((k) => k === row.pkey || k === row.shortuid || k === row.id)
+  )
+  return t?.ext_len != null ? Number(t.ext_len) : 3
+})
+const pkeyValidation = useFormValidation(editPkey, (v) => validateExtensionPkey(v, tenantExtLen.value))
 
 watch(editCellphone, (val) => {
   if (!String(val ?? '').trim()) editCelltwin.value = 'OFF'
@@ -215,6 +235,11 @@ async function fetchExtension() {
     const ext = extension.value
     const tenantPkey = ext?.tenant_pkey ?? tenantPkeyDisplay(ext?.cluster)
     editCluster.value = tenantPkey ?? 'default'
+    editPkey.value = ext?.pkey != null ? String(ext.pkey) : ''
+    {
+      const pw = ext?.provisionwith != null ? String(ext.provisionwith).trim().toUpperCase() : ''
+      editProvisionwith.value = pw === 'FQDN' ? 'FQDN' : 'IP'
+    }
     editDesc.value = ext?.desc ?? ext?.description ?? ''
     editDescription.value = ext?.description ?? ''
     editAbstimeout.value =
@@ -333,6 +358,8 @@ const cosProfileOptions = computed(() => {
 
 onMounted(async () => {
   await ensureFetched()
+  await loadFleetPosture()
+  fleetReady.value = true
   await fetchTenants()
   await fetchExtension()
   if (extension.value) {
@@ -369,8 +396,17 @@ async function saveEdit(e) {
   saving.value = true
   try {
     const rawAbstimeout = String(editAbstimeout.value ?? '').trim()
+    const nextPkey = String(editPkey.value ?? '').trim()
+    const pkeyError = validateExtensionPkey(nextPkey, tenantExtLen.value)
+    if (pkeyError) {
+      pkeyValidation.touched.value = true
+      pkeyValidation.error.value = pkeyError
+      saveError.value = pkeyError
+      saving.value = false
+      return
+    }
     const body = {
-      pkey: extension.value?.pkey,
+      pkey: nextPkey,
       cluster: editCluster.value.trim(),
       device: extension.value?.device ?? 'General SIP',
       desc: editDesc.value.trim() || undefined,
@@ -407,6 +443,9 @@ async function saveEdit(e) {
       // Always send so clearing the textarea clears ipphone.provision
       body.provision = editProvision.value.trim() || null
       body.sndcreds = editSndcreds.value || 'Once'
+      if (showProvisionwith.value) {
+        body.provisionwith = editProvisionwith.value === 'FQDN' ? 'FQDN' : 'IP'
+      }
     }
     if (auth.isAdmin) {
       // Always send so clearing the textarea removes the DB overlay
@@ -425,6 +464,11 @@ async function saveEdit(e) {
     toast.show(`Extension saved`)
     refreshCommitStatusUi()
   } catch (err) {
+    const errors = fieldErrors(err)
+    if (errors?.pkey) {
+      pkeyValidation.touched.value = true
+      pkeyValidation.error.value = errors.pkey[0]
+    }
     saveError.value = firstErrorMessage(err, 'Failed to update extension')
   } finally {
     saving.value = false
@@ -737,11 +781,15 @@ const panelTitleTenantSuffix = computed(() => {
             <FormField
               v-else
               id="edit-identity-pkey"
-              :model-value="extension.pkey ?? '—'"
+              v-model="editPkey"
               label="Ext Dial"
               help-pkey="blkstart"
-              disabled
-              class="readonly-identity"
+              type="text"
+              inputmode="numeric"
+              :error="pkeyValidation.error.value"
+              :touched="pkeyValidation.touched.value"
+              :required="true"
+              @blur="pkeyValidation.onBlur"
             />
             <div class="form-field sip-passwd-field readonly-identity">
               <label for="edit-identity-sip-user" class="form-field-label">
@@ -858,6 +906,14 @@ const panelTitleTenantSuffix = computed(() => {
                 placeholder="12 hex digits or 00:11:22:33:44:55"
               />
             </template>
+            <FormSegmentedPill
+              v-if="showProvisionwith"
+              id="edit-identity-provisionwith"
+              v-model="editProvisionwith"
+              label="Provision with"
+              help-pkey="provisionwith"
+              :options="['IP', 'FQDN']"
+            />
             <template v-if="showProvisionPanel">
               <FormField
                 id="edit-identity-provision"
