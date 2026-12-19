@@ -11,7 +11,6 @@ import FormSegmentedPill from '@/components/forms/FormSegmentedPill.vue'
 import PanelBackLink from '@/components/PanelBackLink.vue'
 import { refreshCommitStatusUi } from '@/utils/commitStatus'
 
-const YESNO_OPTIONS = ['YES', 'NO']
 const ONOFF_OPTIONS = ['ON', 'OFF']
 
 const router = useRouter()
@@ -47,7 +46,6 @@ const editRecmount = ref('')
 const editRecqdither = ref('')
 const editRecqsearchlim = ref('')
 const editSessiontimout = ref('')
-const editSendedomain = ref('YES')
 const editSipflood = ref('')
 const editSysop = ref('')
 const editCosstart = ref('ON')
@@ -80,9 +78,6 @@ function syncEditFromSysglobal() {
   editRecqdither.value = g.recqdither ?? ''
   editRecqsearchlim.value = g.recqsearchlim ?? ''
   editSessiontimout.value = g.sessiontimout != null ? String(g.sessiontimout) : ''
-  const sd = g.sendedomain
-  editSendedomain.value =
-    sd === true || sd === 1 || sd === 'YES' || sd === 'yes' ? 'YES' : 'NO'
   editSipflood.value = g.sipflood ?? ''
   editSysop.value = g.sysop != null ? String(g.sysop) : ''
   const cs = g.cosstart
@@ -198,7 +193,6 @@ async function saveEdit(e) {
       editSessiontimout.value !== '' && editSessiontimout.value != null
         ? parseInt(editSessiontimout.value, 10)
         : null
-    body.sendedomain = editSendedomain.value === 'YES' ? 'YES' : 'NO'
     body.sipflood =
       editSipflood.value && editSipflood.value.trim() !== '' ? editSipflood.value.trim() : null
     body.sysop =
@@ -447,12 +441,6 @@ onMounted(fetchSysglobal)
 
       <h2 class="detail-heading">Other</h2>
       <div class="form-fields">
-        <FormSegmentedPill
-          id="edit-sendedomain"
-          v-model="editSendedomain"
-          label="Send Domain"
-          :options="YESNO_OPTIONS"
-        />
         <FormSegmentedPill
           id="edit-cosstart"
           v-model="editCosstart"

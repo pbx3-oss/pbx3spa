@@ -59,7 +59,7 @@ Highest priority: these exist in `pbx3` SQLite **and** are actively referenced a
 
 | Panel (`sail65` → `pbx3spa`) | Variable / directive | Table | Runtime / API status | Notes | Verdict |
 |---|---|---|---|---|---|
-| `sarknetwork` → `NetworkView` | `edomain` | `globals` | Active in `GenClass.php:396, 493, 514` (overrides auto-detected external IP when `sendedomain=YES`; FQDN fallback). On `Sysglobal` model, **not** yet in `SysglobalController::$updateableColumns`. | `NetworkView` only shows detected `Public IP` read-only. | Erroneous (expose in `NetworkView` only + add to `SysglobalController::$updateableColumns`; also move `sendedomain` from `SysglobalsEditView` → `NetworkView` so both NAT controls stay in one panel) |
+| `sarknetwork` → `NetworkView` | `edomain` | `globals` | Active in `GenClass.php:405, 546, 567` (overrides auto-detected external IP when `sendedomain=YES`; FQDN fallback). On `Sysglobal` model and `SysglobalController::$updateableColumns` (validated IP/hostname). | Exposed as **Override Public IP** alongside **Send Domain** (`sendedomain`) in `NetworkView`. | Erroneous — **done (2026-12-18)** (`pbx3api` `SysglobalController`, `pbx3spa` `NetworkView`; `sendedomain` moved from `SysglobalsEditView` → `NetworkView`) |
 | `sarkglobal` → `SysglobalsEditView` | `operator` | `globals` | Exported by `GenClass.php` `$displayglobals` (nothing in `pbx3cagi` reads `globals.operator`). Updateable in `SysglobalController`. | **Template omission:** loaded into `editOperator` and sent back in `PUT sysglobals`, but not rendered in `<template>`. Per-tenant `cluster.operator` is editable on Tenant. *(Minor cleanup: drop unused `editOperator` ref + `GenClass` export.)* | Deliberate (globals should not hold extensions; use `cluster.operator`) |
 | `sarkglobal` → `SysglobalsEditView` | `sysop` | `globals` | Exported by `GenClass.php` `$displayglobals` (nothing in `pbx3cagi` reads `globals.sysop`). Updateable in `SysglobalController`. | **Template omission:** loaded into `editSysop` and sent back in `PUT sysglobals`, but not rendered in `<template>`. Per-tenant `cluster.sysop` is editable on Tenant. *(Minor cleanup: drop unused `editSysop` ref + `GenClass` export.)* | Deliberate (globals should not hold extensions; use `cluster.sysop`) |
 | `sarknetwork` → `NetworkView` | `hostname` | OS directive | `PUT syscommands/hostname` exists in `pbx3api`. | Read-only in `NetworkView`. | Deliberate (locked in `NETWORK_SYSGLOBALS_OVERLAP.md`; does not update `globals.fqdn`) |
@@ -219,7 +219,7 @@ Reported for completeness so nothing accidentally dropped is missed.
 
 Reference only — these are present in `pbx3spa` under a different screen:
 
-- `globals.sendedomain`: `sarknetwork` → `SysglobalsEditView` *(triage 2026-12-18: move back to `NetworkView` alongside `globals.edomain` so all NAT/network fields live in one panel)*
+- `globals.sendedomain`: moved back from `SysglobalsEditView` → `NetworkView` alongside `globals.edomain` (2026-12-18) so both NAT/network fields live in one panel
 - `globals.sitename`: `sarkglobal` → `NetworkView` (editable on solo only; read-only on fleet)
 - `start` / `stop` / `reboot`: `sarkglobal` / `sarknetwork` → `DashboardView`
 - SIP capture on/off (`sipcapIsOn` / `sipcapIsOff`): `sarkglobal` → `LogsListView` (`armSip` / `disarmSip`)

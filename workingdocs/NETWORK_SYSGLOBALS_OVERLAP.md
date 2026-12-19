@@ -21,7 +21,7 @@ It also recommends whether to keep two panels or merge into one.
   - `GET /syscommands/sysnotes`
   - `GET /syscommands/timezones`
 - **Writes**
-  - `PUT /sysglobals` (subset only: `bindport`, `staticipv4`, `tlsport`, `sitename`)
+  - `PUT /sysglobals` (subset only: `bindport`, `edomain`, `sendedomain`, `staticipv4`, `tlsport`, `sitename`)
   - `PUT /syscommands/dns`
   - `PUT /syscommands/smtp` (when SMTP config exists)
   - `PUT /syscommands/timezone`
@@ -48,6 +48,8 @@ It also recommends whether to keep two panels or merge into one.
 | Local IP (`localip` / `local_ip`) | `sysnotes.network.local_ip` | `sysglobals.localip` | No (display only) | No (display only) | Label overlaps, backing data source differs by panel. |
 | Bind Address (`bindaddr`) | Not shown in Network | `sysglobals.bindaddr` | N/A | Yes (`PUT /sysglobals`) | Currently System Globals only. |
 | Static IPv4 (`staticipv4`) | `sysglobals.staticipv4` | Not shown in System Globals (as form field) | Yes (`PUT /sysglobals`) | No (not currently exposed in SG form) | Network-only editable field at present. |
+| Override Public IP (`edomain`) | `sysglobals.edomain` | Not shown in System Globals | Yes (`PUT /sysglobals`) | No | Network-only; overrides detected Public IP when `sendedomain=YES`. |
+| Send Domain (`sendedomain`) | `sysglobals.sendedomain` | Not shown in System Globals | Yes (`PUT /sysglobals`) | No | Network-only (moved from System Globals, 2026-12-18). |
 
 ---
 
@@ -57,7 +59,7 @@ It also recommends whether to keep two panels or merge into one.
 
 - Operational network/runtime oriented data:
   - Hostname (read-only), DNS, SMTP, timezone, ICMP from `syscommands/*`
-  - selected SIP/network globals (`bindport`, `tlsport`, `staticipv4`, `sitename`) from `sysglobals`
+  - selected SIP/network globals (`bindport`, `edomain`, `sendedomain`, `tlsport`, `staticipv4`, `sitename`) from `sysglobals`
 
 ### System Globals
 
@@ -82,7 +84,7 @@ It also recommends whether to keep two panels or merge into one.
 ### What to do next (recommended)
 
 1. Define explicit field ownership:
-   - **Network owns:** DNS, SMTP, timezone, ICMP, **sitename** (friendly label), and network-facing globals (`bindport`, `tlsport`, `staticipv4`). **Hostname** is display-only (instance FQDN identity lives in `globals.fqdn`, set at install).
+   - **Network owns:** DNS, SMTP, timezone, ICMP, **sitename** (friendly label), and network-facing globals (`bindport`, `edomain`, `sendedomain`, `tlsport`, `staticipv4`). **Hostname** is display-only (instance FQDN identity lives in `globals.fqdn`, set at install).
    - **System Globals owns:** the rest.
 2. NAT is fixed by template policy (`pbx3/pbx3-1/opt/pbx3/etc/asterisk/templates/pjsip_phone.tmpl`) and should not be user-editable in panels.
 3. Remove duplicate editable fields from one side where practical (single source of edit truth).

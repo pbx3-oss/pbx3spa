@@ -30,6 +30,8 @@ const fleetReady = ref(false)
 
 const editDns = ref('')
 const editBindport = ref('')
+const editEdomain = ref('')
+const editSendedomain = ref('YES')
 const editStaticipv4 = ref('')
 const editTlsport = ref('')
 const editSitename = ref('')
@@ -46,6 +48,10 @@ function syncEditFromSysglobal() {
   if (!sysglobal.value) return
   const g = sysglobal.value
   editBindport.value = g.bindport ?? ''
+  editEdomain.value = g.edomain ?? ''
+  const sd = g.sendedomain
+  editSendedomain.value =
+    sd === true || sd === 1 || sd === 'YES' || sd === 'yes' ? 'YES' : 'NO'
   editStaticipv4.value = g.staticipv4 ?? ''
   editTlsport.value = g.tlsport != null ? String(g.tlsport) : ''
   editSitename.value = g.sitename ?? ''
@@ -166,6 +172,8 @@ async function saveEdit(e) {
     }
     const body = {
       bindport: editBindport.value?.trim() || null,
+      edomain: editEdomain.value?.trim() || null,
+      sendedomain: editSendedomain.value === 'YES' ? 'YES' : 'NO',
       staticipv4: editStaticipv4.value?.trim() || null,
       tlsport:
         editTlsport.value !== '' && editTlsport.value != null
@@ -250,6 +258,19 @@ onMounted(async () => {
         <FormReadonly id="ip-localip" label="Local IP" :value="network?.local_ip ?? '—'" />
         <FormField id="ip-staticipv4" v-model="editStaticipv4" label="Static IPv4" />
         <FormReadonly id="ip-publicip" label="Public IP" :value="network?.public_ip ?? '—'" />
+        <FormField
+          id="ip-edomain"
+          v-model="editEdomain"
+          label="Override Public IP"
+          hint="Optional IP address or hostname to override the detected Public IP when Send Domain is YES. Leave blank to auto-detect."
+        />
+        <FormSegmentedPill
+          id="ip-sendedomain"
+          v-model="editSendedomain"
+          label="Send Domain"
+          :options="YESNO_OPTIONS"
+          hint="Send the public IP/hostname in outbound SIP/RTP headers. Leave YES behind NAT."
+        />
         <FormReadonly id="ip-mac" label="MAC" :value="network?.mac ?? '—'" hide-help />
         <FormField id="ip-dns" v-model="editDns" label="DNS servers" multiline :rows="6" />
       </div>
