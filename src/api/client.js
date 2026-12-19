@@ -5,8 +5,16 @@
 
 import { useAuthStore } from '@/stores/auth'
 
-function clearSessionAndGoLogin() {
+/**
+ * 401 on a credentialed call means the session is dead.
+ * Login / 2FA use an empty token; those 401s must stay on the form so the error can be read.
+ * A whoami 401 that happens while still on /login must not hard-reload the page.
+ */
+function handleUnauthorized(token) {
+  if (!token) return
   useAuthStore().clearCredentials()
+  const path = window.location?.pathname || ''
+  if (path === '/login' || path.endsWith('/login')) return
   window.location.replace('/login')
 }
 
@@ -81,7 +89,7 @@ export function createApiClient(baseUrl, token) {
     }
     const text = await res.text()
     if (!res.ok) {
-      if (res.status === 401) clearSessionAndGoLogin()
+      if (res.status === 401) handleUnauthorized(token)
       const err = new Error(`API ${method} ${path}: ${res.status} ${res.statusText}`)
       err.status = res.status
       err.response = text
@@ -104,7 +112,7 @@ export function createApiClient(baseUrl, token) {
     const url = path.startsWith('http') ? path : `${base}/${path.replace(/^\//, '')}`
     const res = await fetch(url, { method: 'GET', headers: { ...headers } })
     if (!res.ok) {
-      if (res.status === 401) clearSessionAndGoLogin()
+      if (res.status === 401) handleUnauthorized(token)
       const text = await res.text()
       const err = new Error(`API GET ${path}: ${res.status} ${res.statusText}`)
       err.status = res.status
@@ -131,7 +139,7 @@ export function createApiClient(baseUrl, token) {
     })
     const text = await res.text()
     if (!res.ok) {
-      if (res.status === 401) clearSessionAndGoLogin()
+      if (res.status === 401) handleUnauthorized(token)
       const err = new Error(`API POST ${path}: ${res.status} ${res.statusText}`)
       err.status = res.status
       err.response = text
