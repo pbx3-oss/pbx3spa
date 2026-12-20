@@ -58,6 +58,7 @@ const editExtLen = ref('3')
 const editParkOverlay = ref('')
 const editMaxin = ref('')
 const editMaxout = ref('')
+const editActive = ref('YES')
 const saveError = ref('')
 const saving = ref(false)
 const deleteError = ref('')
@@ -124,6 +125,7 @@ function syncEditFromTenant() {
   if (!tenant.value) return
   const t = tenant.value
   editDescription.value = t.description ?? ''
+  editActive.value = String(t.active ?? 'YES').toUpperCase() === 'NO' ? 'NO' : 'YES'
   editParkOverlay.value = t.park_overlay ?? ''
   editClusterclid.value = t.clusterclid != null && t.clusterclid !== '' ? String(t.clusterclid) : ''
   editLocalarea.value = t.localarea != null && t.localarea !== '' ? String(t.localarea) : ''
@@ -303,6 +305,7 @@ async function saveEdit(e) {
   try {
     await getApiClient().put(`tenants/${encodeURIComponent(pkey.value)}`, {
       description: editDescription.value.trim() || undefined,
+      active: isDefault.value ? 'YES' : editActive.value,
       clusterclid: editClusterclid.value.trim() ? editClusterclid.value.trim() : null,
       ...(auth.isAdmin
         ? { park_overlay: editParkOverlay.value.trim() || null }
@@ -456,6 +459,22 @@ async function confirmAndDelete() {
               label="Description"
               type="text"
               placeholder="Short description"
+            />
+            <FormReadonly
+              v-if="isDefault"
+              id="edit-identity-active"
+              label="Active"
+              help-pkey="active"
+              value="YES"
+            />
+            <FormToggle
+              v-else
+              id="edit-identity-active"
+              v-model="editActive"
+              label="Active"
+              help-pkey="active"
+              yes-value="YES"
+              no-value="NO"
             />
             <FormField
               id="edit-identity-clusterclid"

@@ -1,7 +1,7 @@
 # sail65 → pbx3spa Panel & Variable Gap Audit
 
 **Date:** 2026-12-18  
-**Status:** Pass 1 triaged (2026-12-18); remaining Erroneous fixes implemented (2026-12-19). **Pass 2 (§2–§6) triaged 2026-12-20.** Erroneous Pass 2 fixes are not implemented yet. `sarkfail2ban` pulled out as product TODO **0aa** (2026-12-19).  
+**Status:** Pass 1 triaged (2026-12-18); remaining Erroneous fixes implemented (2026-12-19). **Pass 2 (§2–§6) triaged 2026-12-20.** Pass 2 Erroneous fixes implemented 2026-12-20 except `cluster.countrycode`. `sarkfail2ban` pulled out as product TODO **0aa** (2026-12-19).  
 **Companion doc:** `LEGACY_PBX_PANEL_BACKLOG.md` · **Roadmap item:** `pbx3/workingdocs/TODO.md` **#0y**
 
 ## Scope & sources compared
@@ -86,8 +86,8 @@ Highest priority: these exist in `pbx3` SQLite **and** are actively referenced a
 | `globals` | `fqdnprov`, `natdefault`, `natparams`, `pwdlen`, `sipdriver`, `logopts` | Unused in `pbx3` runtime (`pwdlen` deprecated; `sipdriver` is PJSIP-only). | Deliberate |
 | `globals` | `bindaddr` | `GenClass.php` reads `staticipv4`, not `bindaddr`. | Deliberate |
 | `globals` | `abstimeout` | Exported in `GenClass.php:1360`, unused at runtime (`pbx3cagi` reads `cluster.abstimeout` and `ipphone.abstimeout`; schema notes `**MOVED**`). Removed from `SysglobalsEditView` (2026-12-18). | Deliberate (moved to `cluster` / `ipphone`) |
-| `globals` | `syspass` | Schema default `4444` (`**MOVED**`). `GenClass.php` still exports `${SYSPASS}` from **globals**; MASTER `*30*`/`*31*` use Asterisk `Authenticate(${SYSPASS})`. CAGI greeting-record uses `cluster.syspass` and refuses empty/`4444`/`3333`. Tenant SPA edits `cluster.syspass`. Create does **not** copy `globals.syspass`; new tenants start empty. | Erroneous — seed `cluster.syspass` from `globals.syspass` at tenant create is OK. After that, runtime (CAGI **and** generated dialplan) must use tenant syspass. `globals.syspass` must take no part in CAGI. |
-| `globals` | `sipflood` | Still editable on `SysglobalsEditView`. Help says retired under UFW; installer forces `NO`. SPA PUT can still flip the column with no runtime effect. | Erroneous — hide from System Globals (UFW retired Shorewall flood). |
+| `globals` | `syspass` | Schema default `4444` (`**MOVED**`). Create seeds `cluster.syspass` from `globals.syspass` when empty. Runtime CAGI and generated `*30*`/`*31*` `${SYSPASS}` use tenant / default-tenant `cluster.syspass`. | Erroneous — **implemented 2026-12-20** (seed at create; runtime uses `cluster.syspass`) |
+| `globals` | `sipflood` | Help says retired under UFW; installer forces `NO`. Hidden from `SysglobalsEditView` so SPA PUT cannot flip an unused column. | Erroneous — **implemented 2026-12-20** (hidden from System Globals) |
 | `globals` | `userotp` | Referenced in `HelperClass.php` only. | Deliberate |
 | `globals` | `vcl` | Referenced in `installer.sh` only. | Deliberate |
 | `globals` | `voipmax` | Intentionally hidden; replaced by `maxin`/`maxout` (`CALL_CONCURRENCY_LIMITS_REQUIREMENTS.md`). | Deliberate (locked) |
@@ -96,7 +96,7 @@ Highest priority: these exist in `pbx3` SQLite **and** are actively referenced a
 | `cluster` | `chanmax`, `voip_max` | Intentionally hidden; replaced by `maxin`/`maxout`. | Deliberate (locked) |
 | `cluster` | `include` | Replaced by `dialalias` / Site Groups. | Deliberate (locked) |
 | `cluster` | `pickupgroup` | Replaced by `ipphone.named_call_group` / `named_pickup_group`. | Deliberate (locked) |
-| `cluster` | `active` | API accepts YES/NO. SPA list shows chip; Create/Detail have no control. Parks skip inactive tenants; `genExtensionsEndpoints` still generates all tenants. | Erroneous — expose and make updateable. Inactive must suppress generation. |
+| `cluster` | `active` | API accepts YES/NO. Create/Detail expose Active (default tenant stays YES). Inactive tenants are skipped in generation. | Erroneous — **implemented 2026-12-20** |
 | `cluster` | `cname`, `domain` | `domain` is the system-owned apex copied from `globals.domain` at create and used to mint FQDN. `cname` is leftover FQDN fallback, not a third tenant friendly name (identity is `pkey` / Description). | Deliberate — keep hidden. |
 | `cluster` | `acl`, `camp_on_q_onoff`, `camp_on_q_opt`, `cfwdextern_rule`, `emailalert`, `extblklist`, `ext_lim`, `fqdninspect`, `mixmonitor`, `number_range_regex`, `rec_mount`, `vxt` | Unused in runtime; not in SPA. | Deliberate |
 | `cluster` | `countrycode` | SPA Tenant Advanced edits numeric dial code (`44`). Help promises busy/ringback/congestion tones. Nothing writes `/etc/asterisk/indications.conf`. | Erroneous — wire the indications writer, or hide the field and correct help. |
@@ -105,7 +105,7 @@ Highest priority: these exist in `pbx3` SQLite **and** are actively referenced a
 | `ipphone` | `firstseen`, `first_provisioned_at` | Only `Last seen` and `Last provisioned` are displayed. | Deliberate |
 | `ipphone` | `pjsipuser` | Deprecated; replaced by `pjsip_overlay` (exposed). | Deliberate (locked) |
 | `ipphone` | `tls`, `stolen`, `stealtime`, `basemacaddr` | Unused in runtime (`transport` covers `tls`). | Deliberate |
-| `ipphone` | `cellphone`, `celltwin` → AstDB `srktwin` | SPA already exposes Cell phone / Cell twin and Save writes the DB fields. CAGI LepDial rings the cell only from AstDB `srktwin/{ext}`. API `PUT astamis/DBput/srktwin/{key}/{value}` exists; SPA Save never calls it. | Erroneous — Extension Save must arm/disarm `srktwin` so cellphone twinning actually rings. |
+| `ipphone` | `cellphone`, `celltwin` → AstDB `srktwin` | SPA exposes Cell phone / Cell twin. Extension create/update writes or clears AstDB `srktwin/{shortuid}` from those fields. Existing twins apply on next Save. | Erroneous — **implemented 2026-12-20** |
 | `ipphonecosopen`, `ipphonecosclosed` | *(junction tables)* | Intentionally replaced by `cos_profile`. | Deliberate (locked) |
 | `trunks` | `transport` | Editable on `TrunkCreateView`, **read-only on `TrunkDetailView`** (was editable in `sarktrunk`). Create-only / read-only on Detail per `PANEL_PATTERN.md`. | Deliberate |
 | `trunks` | `openroute`, `closeroute`, `tag`, `moh`, `alertinfo`, `swoclip` | Inbound fields moved to `inroutes` in `pbx3`. | Deliberate (locked) |
@@ -192,7 +192,7 @@ Reported for completeness so nothing accidentally dropped is missed.
 | `cluster.callrecord_1` | `None`, `OTR`, `OTRR`, `In`, `Out`, `Both` | `None`, `In`, `Out`, `Both` (`OTR`/`OTRR` removed) | Deliberate (`OTR`/`OTRR` gone; `None`/`In`/`Out`/`Both` only) |
 | `devicerec` (Extension / Trunk) | Includes `OTR`, `OTRR` | Coerces `OTR`/`OTRR` → `Both` | Deliberate (`OTR`/`OTRR` gone) |
 | `devicerec` (Queue / Inbound Route) | Includes `OTR`, `OTRR` | Coerces `OTR`/`OTRR` → `default` | Deliberate (`OTR`/`OTRR` gone) |
-| `cluster.play_busy`, `cluster.play_congested` | 3-way: `YES`, `NO`, `SIGNAL` | Binary: `YES`, `NO` (`1` / `0`) | Deliberate (`SIGNAL` is not supported in `pbx3cagi`). **Erroneous leftover:** help still mentions `SIGNAL` in `tt_help_core` / `sqlite_message.sql`. |
+| `cluster.play_busy`, `cluster.play_congested` | 3-way: `YES`, `NO`, `SIGNAL` | Binary: `YES`, `NO` (`1` / `0`) | Deliberate (`SIGNAL` is not supported in `pbx3cagi`). Help `SIGNAL` sentence stripped 2026-12-20 (`sqlite_message.sql` + `sqlite_update_0y_pass2_help.sql`). |
 
 ---
 
@@ -238,13 +238,13 @@ Reference only — these are present in `pbx3spa` under a different screen:
 
 ---
 
-## 8. Pass 2 Erroneous backlog (not implemented)
+## 8. Pass 2 Erroneous backlog
 
-Do not start these until asked. Deferred items stay listed above for later test review.
+Implemented 2026-12-20 except item 4. Deferred items stay listed above for later test review.
 
-1. `globals.syspass` — seed tenant syspass at create is OK; runtime CAGI and generated `*30*`/`*31*` must use `cluster.syspass`; globals must not participate.
-2. Hide `globals.sipflood` on System Globals.
-3. Expose/update `cluster.active`; Inactive suppresses generation.
+1. ~~`globals.syspass` — seed tenant syspass at create is OK; runtime CAGI and generated `*30*`/`*31*` must use `cluster.syspass`; globals must not participate.~~
+2. ~~Hide `globals.sipflood` on System Globals.~~
+3. ~~Expose/update `cluster.active`; Inactive suppresses generation.~~
 4. `cluster.countrycode` — wire `indications.conf`, or hide the field and correct help.
-5. Extension Save writes/clears AstDB `srktwin` from `cellphone` + `celltwin`.
-6. Strip stale `SIGNAL` help for `play_busy` / `play_congested`.
+5. ~~Extension Save writes/clears AstDB `srktwin` from `cellphone` + `celltwin`.~~
+6. ~~Strip stale `SIGNAL` help for `play_busy` / `play_congested`.~~
