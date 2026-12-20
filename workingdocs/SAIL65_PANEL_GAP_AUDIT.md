@@ -1,7 +1,7 @@
 # sail65 → pbx3spa Panel & Variable Gap Audit
 
 **Date:** 2026-12-18  
-**Status:** Pass 1 triaged (2026-12-18); remaining Erroneous fixes implemented (2026-12-19). **Pass 2 (§2–§6) triaged 2026-12-20.** Pass 2 Erroneous fixes implemented 2026-12-20 except `cluster.countrycode`. `sarkfail2ban` pulled out as product TODO **0aa** (2026-12-19).  
+**Status:** Pass 1 triaged (2026-12-18); remaining Erroneous fixes implemented (2026-12-19). **Pass 2 (§2–§6) triaged 2026-12-20.** Pass 2 Erroneous fixes implemented 2026-12-20, including `cluster.countrycode` → `indications.conf` on Commit. `sarkfail2ban` pulled out as product TODO **0aa** (2026-12-19).  
 **Companion doc:** `LEGACY_PBX_PANEL_BACKLOG.md` · **Roadmap item:** `pbx3/workingdocs/TODO.md` **#0y**
 
 ## Scope & sources compared
@@ -99,7 +99,7 @@ Highest priority: these exist in `pbx3` SQLite **and** are actively referenced a
 | `cluster` | `active` | API accepts YES/NO. Create/Detail expose Active (default tenant stays YES). Inactive tenants are skipped in generation. | Erroneous — **implemented 2026-12-20** |
 | `cluster` | `cname`, `domain` | `domain` is the system-owned apex copied from `globals.domain` at create and used to mint FQDN. `cname` is leftover FQDN fallback, not a third tenant friendly name (identity is `pkey` / Description). | Deliberate — keep hidden. |
 | `cluster` | `acl`, `camp_on_q_onoff`, `camp_on_q_opt`, `cfwdextern_rule`, `emailalert`, `extblklist`, `ext_lim`, `fqdninspect`, `mixmonitor`, `number_range_regex`, `rec_mount`, `vxt` | Unused in runtime; not in SPA. | Deliberate |
-| `cluster` | `countrycode` | SPA Tenant Advanced edits numeric dial code (`44`). Help promises busy/ringback/congestion tones. Nothing writes `/etc/asterisk/indications.conf`. | Erroneous — wire the indications writer, or hide the field and correct help. |
+| `cluster` | `countrycode` | SPA Tenant Advanced edits numeric dial code (`44`). On Commit, GenAst maps the **default tenant** dial code to an Asterisk tone zone and writes `country=` in `/etc/asterisk/indications.conf`. | Erroneous — **implemented 2026-12-20** (Commit writer; instance-wide tones follow default tenant). |
 | `cluster` | `VDELAY` | Referenced only in `ignoresAndDrops.php`. | Deliberate |
 | `cluster` | `routeoverride`, `holiday_force_mode`, `holiday_force_dest` | Runtime state written by `pbx3timer.php` (not user-edited). | Deliberate |
 | `ipphone` | `firstseen`, `first_provisioned_at` | Only `Last seen` and `Last provisioned` are displayed. | Deliberate |
@@ -172,7 +172,7 @@ Reported for completeness so nothing accidentally dropped is missed.
 | Network | `sshport` | Supported | Missing | Deliberate (Firewall panel owns :22) |
 | Globals / Logs | Clear PCAP logs (`sipcapClear`) | Button in `sarkglobal` | Missing | Deferred (retention ages files; Logs already arms/disarms and downloads) |
 | Logs | Interactive SIP PCAP filter (`logsipfilter`) | Input in `sarkpcap` | Missing | Deliberate — keep the SIP text/pcap **list**, download, and archive for test review. Interactive filter / browser live follow is out of v1 (`HOME_SIP_LOGGING_REQUIREMENTS.md`). |
-| Globals / Tenants | `countrycode` → `/etc/asterisk/indications.conf` | ISO alpha code; `sed` updates `country=` on save | Numeric dial code (`44`) on `cluster`; no `indications.conf` update | Erroneous — same as §2 `cluster.countrycode` |
+| Globals / Tenants | `countrycode` → `/etc/asterisk/indications.conf` | ISO alpha code; `sed` updates `country=` on save | Numeric dial code (`44`) on `cluster`; Commit maps default tenant code → Asterisk zone and writes `country=` | Erroneous — **implemented 2026-12-20** (same as §2 `cluster.countrycode`) |
 | Certificates | Remove Let's Encrypt cert (`endLeRemove`) | Button in `sarkcert` | Missing (no `DELETE /certificates/letsencrypt` API route) | Deferred (spec covers LE setup/sync/renew and custom Remove; custom install already overrides LE) |
 | Certificates | Custom cert input | Textarea paste | File upload | Deliberate |
 | Backup | Password re-confirmation on restore | Required | No password prompt (all 5 restore checkboxes exist) | Deliberate (Sanctum session + confirm modal) |
@@ -240,11 +240,11 @@ Reference only — these are present in `pbx3spa` under a different screen:
 
 ## 8. Pass 2 Erroneous backlog
 
-Implemented 2026-12-20 except item 4. Deferred items stay listed above for later test review.
+Implemented 2026-12-20. Deferred items stay listed above for later test review.
 
 1. ~~`globals.syspass` — seed tenant syspass at create is OK; runtime CAGI and generated `*30*`/`*31*` must use `cluster.syspass`; globals must not participate.~~
 2. ~~Hide `globals.sipflood` on System Globals.~~
 3. ~~Expose/update `cluster.active`; Inactive suppresses generation.~~
-4. `cluster.countrycode` — wire `indications.conf`, or hide the field and correct help.
+4. ~~`cluster.countrycode` — Commit maps default tenant dial code to Asterisk zone and writes `indications.conf` `country=`.~~
 5. ~~Extension Save writes/clears AstDB `srktwin` from `cellphone` + `celltwin`.~~
 6. ~~Strip stale `SIGNAL` help for `play_busy` / `play_congested`.~~
