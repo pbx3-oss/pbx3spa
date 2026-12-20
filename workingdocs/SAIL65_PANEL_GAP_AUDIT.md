@@ -1,7 +1,7 @@
 # sail65 → pbx3spa Panel & Variable Gap Audit
 
 **Date:** 2026-12-18  
-**Status:** Pass 1 triaged (2026-12-18); remaining Erroneous fixes implemented (2026-12-19) — Pass 2 pending  
+**Status:** Pass 1 triaged (2026-12-18); remaining Erroneous fixes implemented (2026-12-19). **Pass 2 (§2–§6) triaged 2026-12-20.** Erroneous Pass 2 fixes are not implemented yet.  
 **Companion doc:** `LEGACY_PBX_PANEL_BACKLOG.md` · **Roadmap item:** `pbx3/workingdocs/TODO.md` **#0y**
 
 ## Scope & sources compared
@@ -82,40 +82,45 @@ Highest priority: these exist in `pbx3` SQLite **and** are actively referenced a
 
 | Table | Column(s) | Current status / prior lock | Verdict |
 |---|---|---|---|
-| `globals` | `fqdninspect` | Legacy `installer.sh` / `update-fqdn-inline.sh` only (UFW replaced Shorewall). | Pending |
-| `globals` | `fqdnprov`, `natdefault`, `natparams`, `pwdlen`, `sipdriver`, `logopts` | Unused in `pbx3` runtime (`pwdlen` deprecated; `sipdriver` is PJSIP-only). | Pending |
-| `globals` | `bindaddr` | `GenClass.php` reads `staticipv4`, not `bindaddr`. | Pending |
+| `globals` | `fqdninspect` | Legacy `installer.sh` / `update-fqdn-inline.sh` only (UFW replaced Shorewall). | Deliberate (UFW retired STRING / `fqdninspect`; **F2**) |
+| `globals` | `fqdnprov`, `natdefault`, `natparams`, `pwdlen`, `sipdriver`, `logopts` | Unused in `pbx3` runtime (`pwdlen` deprecated; `sipdriver` is PJSIP-only). | Deliberate |
+| `globals` | `bindaddr` | `GenClass.php` reads `staticipv4`, not `bindaddr`. | Deliberate |
 | `globals` | `abstimeout` | Exported in `GenClass.php:1360`, unused at runtime (`pbx3cagi` reads `cluster.abstimeout` and `ipphone.abstimeout`; schema notes `**MOVED**`). Removed from `SysglobalsEditView` (2026-12-18). | Deliberate (moved to `cluster` / `ipphone`) |
-| `globals` | `syspass` | Exported in `GenClass.php:1307`, but `pbx3cagi` reads `cluster.syspass` (editable on Tenant). | Pending |
-| `globals` | `userotp` | Referenced in `HelperClass.php` only. | Pending |
-| `globals` | `vcl` | Referenced in `installer.sh` only. | Pending |
-| `globals` | `voipmax` | Intentionally hidden; replaced by `maxin`/`maxout` (`CALL_CONCURRENCY_LIMITS_REQUIREMENTS.md`). | Pending (locked) |
-| `globals` | `fqdn` | Read-only in `SysglobalsEditView` (was editable in `sarknetwork`). | Pending |
-| `cluster` | `monitor_out`, `monitor_stage`, `leasedhdtime` | **Create vs Detail mismatch:** `MONITORING_FIELDS` is rendered on `TenantCreateView`, omitted from `TenantDetailView`. Currently unused in runtime. | Deferred — add `TODO.md` item to review & rationalise call recording/monitoring (Asterisk is `MixMonitor`-only now; legacy `Monitor` complexity no longer needed; also check `trunks.devicerec` / `inroutes.devicerec` which are exposed in SPA but unread by `pbx3cagi`/`GenClass`). **Add SIPp test note** (also mirror to `sipplabs`): verify recording pathways end-to-end — `cluster.callrecord_1` acts as tenant default, and per-device `devicerec` (`default`/`None`/`Inbound`/`Outbound`/`Both`) overrides the tenant default as expected. |
-| `cluster` | `chanmax`, `voip_max` | Intentionally hidden; replaced by `maxin`/`maxout`. | Pending (locked) |
-| `cluster` | `include` | Replaced by `dialalias` / Site Groups. | Pending (locked) |
-| `cluster` | `pickupgroup` | Replaced by `ipphone.named_call_group` / `named_pickup_group`. | Pending (locked) |
-| `cluster` | `acl`, `active`, `camp_on_q_onoff`, `camp_on_q_opt`, `cfwdextern_rule`, `cname`, `domain`, `emailalert`, `extblklist`, `ext_lim`, `fqdninspect`, `mixmonitor`, `number_range_regex`, `rec_mount`, `vxt` | Unused in runtime; not in SPA. | Pending |
-| `cluster` | `VDELAY` | Referenced only in `ignoresAndDrops.php`. | Pending |
-| `cluster` | `routeoverride`, `holiday_force_mode`, `holiday_force_dest` | Runtime state written by `pbx3timer.php` (not user-edited). | Pending |
-| `ipphone` | `firstseen`, `first_provisioned_at` | Only `Last seen` and `Last provisioned` are displayed. | Pending |
-| `ipphone` | `pjsipuser` | Deprecated; replaced by `pjsip_overlay` (exposed). | Pending (locked) |
-| `ipphone` | `tls`, `stolen`, `stealtime`, `basemacaddr` | Unused in runtime (`transport` covers `tls`). | Pending |
-| `ipphonecosopen`, `ipphonecosclosed` | *(junction tables)* | Intentionally replaced by `cos_profile`. | Pending (locked) |
-| `trunks` | `transport` | Editable on `TrunkCreateView`, **read-only on `TrunkDetailView`** (was editable in `sarktrunk`). | Pending |
-| `trunks` | `openroute`, `closeroute`, `tag`, `moh`, `alertinfo`, `swoclip` | Inbound fields moved to `inroutes` in `pbx3`. | Pending (locked) |
-| `trunks` | `disa`, `disapass`, `callback` | Intentionally retired (`DISA_CALLBACK_REQUIREMENTS.md`). | Pending (locked) |
-| `trunks` | `register`, `iaxreg` | Legacy chan_sip / IAX2. | Pending |
-| `trunks` | `cluster` | Locked to `default` (instance-owned; see `TRUNK_ROUTE_MULTITENANCY.md`). | Pending (locked) |
-| `inroutes` | `trunkname` | Missing on both Create and Detail (`sarkddi` exposed it on both). | Pending |
-| `inroutes` | `disa`, `disapass`, `callback` | Intentionally retired / hidden. | Pending (locked) |
-| `inroutes` | `callerid`, `callprogress`, `host`, `peername`, `username`, `password`, `register`, `pjsipreg`, `iaxreg`, `privileged`, `match`, `transform`, `transport` | Trunk-table leftovers still present in `inroutes` schema; not shown. | Pending |
-| `cos` | `defaultopen`, `defaultclosed` | Still in schema, `ClassOfServiceController::$updateableColumns`, and Vue `<script setup>` refs (`editDefaultopen`/`editDefaultclosed`); intentionally removed from template (replaced by `CosProfile*` default profile). | Pending (locked) |
-| `agent` | `conf` | Not shown in `sarkagent` either. | Pending |
-| `dateseg` | `datemonth`, `month` | Read by `pbx3-schedule.php`; not exposed in `sarktimer` either. | Pending |
-| `users` | `endpoint` | Extension mapping (`GET users/endpoint/{endpoint}` exists in API); no SPA input. | Pending |
-| `users` | `role` | Deprecated; replaced by `abilities`. | Pending (locked) |
-| `page` | `pkey`, `pagegroup`, `active`, `cluster`, `cname`, `description` | Table still exists in `sqlite_create_tenant.sql`; no SPA panel or API route. | Pending |
+| `globals` | `syspass` | Schema default `4444` (`**MOVED**`). `GenClass.php` still exports `${SYSPASS}` from **globals**; MASTER `*30*`/`*31*` use Asterisk `Authenticate(${SYSPASS})`. CAGI greeting-record uses `cluster.syspass` and refuses empty/`4444`/`3333`. Tenant SPA edits `cluster.syspass`. Create does **not** copy `globals.syspass`; new tenants start empty. | Erroneous — seed `cluster.syspass` from `globals.syspass` at tenant create is OK. After that, runtime (CAGI **and** generated dialplan) must use tenant syspass. `globals.syspass` must take no part in CAGI. |
+| `globals` | `sipflood` | Still editable on `SysglobalsEditView`. Help says retired under UFW; installer forces `NO`. SPA PUT can still flip the column with no runtime effect. | Erroneous — hide from System Globals (UFW retired Shorewall flood). |
+| `globals` | `userotp` | Referenced in `HelperClass.php` only. | Deliberate |
+| `globals` | `vcl` | Referenced in `installer.sh` only. | Deliberate |
+| `globals` | `voipmax` | Intentionally hidden; replaced by `maxin`/`maxout` (`CALL_CONCURRENCY_LIMITS_REQUIREMENTS.md`). | Deliberate (locked) |
+| `globals` | `fqdn` | Read-only in `SysglobalsEditView` (was editable in `sarknetwork`). | Deliberate (install-time identity) |
+| `cluster` | `monitor_out`, `monitor_stage`, `leasedhdtime` | **Create vs Detail mismatch:** `MONITORING_FIELDS` is rendered on `TenantCreateView`, omitted from `TenantDetailView`. Currently unused in runtime. | Deferred — **0z** (review & rationalise call recording/monitoring; MixMonitor-only; also `trunks.devicerec` / `inroutes.devicerec`; SIPp recording-pathway note). |
+| `cluster` | `chanmax`, `voip_max` | Intentionally hidden; replaced by `maxin`/`maxout`. | Deliberate (locked) |
+| `cluster` | `include` | Replaced by `dialalias` / Site Groups. | Deliberate (locked) |
+| `cluster` | `pickupgroup` | Replaced by `ipphone.named_call_group` / `named_pickup_group`. | Deliberate (locked) |
+| `cluster` | `active` | API accepts YES/NO. SPA list shows chip; Create/Detail have no control. Parks skip inactive tenants; `genExtensionsEndpoints` still generates all tenants. | Erroneous — expose and make updateable. Inactive must suppress generation. |
+| `cluster` | `cname`, `domain` | `domain` is the system-owned apex copied from `globals.domain` at create and used to mint FQDN. `cname` is leftover FQDN fallback, not a third tenant friendly name (identity is `pkey` / Description). | Deliberate — keep hidden. |
+| `cluster` | `acl`, `camp_on_q_onoff`, `camp_on_q_opt`, `cfwdextern_rule`, `emailalert`, `extblklist`, `ext_lim`, `fqdninspect`, `mixmonitor`, `number_range_regex`, `rec_mount`, `vxt` | Unused in runtime; not in SPA. | Deliberate |
+| `cluster` | `countrycode` | SPA Tenant Advanced edits numeric dial code (`44`). Help promises busy/ringback/congestion tones. Nothing writes `/etc/asterisk/indications.conf`. | Erroneous — wire the indications writer, or hide the field and correct help. |
+| `cluster` | `VDELAY` | Referenced only in `ignoresAndDrops.php`. | Deliberate |
+| `cluster` | `routeoverride`, `holiday_force_mode`, `holiday_force_dest` | Runtime state written by `pbx3timer.php` (not user-edited). | Deliberate |
+| `ipphone` | `firstseen`, `first_provisioned_at` | Only `Last seen` and `Last provisioned` are displayed. | Deliberate |
+| `ipphone` | `pjsipuser` | Deprecated; replaced by `pjsip_overlay` (exposed). | Deliberate (locked) |
+| `ipphone` | `tls`, `stolen`, `stealtime`, `basemacaddr` | Unused in runtime (`transport` covers `tls`). | Deliberate |
+| `ipphone` | `cellphone`, `celltwin` → AstDB `srktwin` | SPA already exposes Cell phone / Cell twin and Save writes the DB fields. CAGI LepDial rings the cell only from AstDB `srktwin/{ext}`. API `PUT astamis/DBput/srktwin/{key}/{value}` exists; SPA Save never calls it. | Erroneous — Extension Save must arm/disarm `srktwin` so cellphone twinning actually rings. |
+| `ipphonecosopen`, `ipphonecosclosed` | *(junction tables)* | Intentionally replaced by `cos_profile`. | Deliberate (locked) |
+| `trunks` | `transport` | Editable on `TrunkCreateView`, **read-only on `TrunkDetailView`** (was editable in `sarktrunk`). Create-only / read-only on Detail per `PANEL_PATTERN.md`. | Deliberate |
+| `trunks` | `openroute`, `closeroute`, `tag`, `moh`, `alertinfo`, `swoclip` | Inbound fields moved to `inroutes` in `pbx3`. | Deliberate (locked) |
+| `trunks` | `disa`, `disapass`, `callback` | Intentionally retired (`DISA_CALLBACK_REQUIREMENTS.md`). | Deliberate (locked) |
+| `trunks` | `register`, `iaxreg` | Legacy chan_sip / IAX2. | Deliberate |
+| `trunks` | `cluster` | Locked to `default` (instance-owned; see `TRUNK_ROUTE_MULTITENANCY.md`). | Deliberate (locked) |
+| `inroutes` | `trunkname` | Missing on both Create and Detail (`sarkddi` exposed it on both). API defaults `trunkname` to the DiD. SPA Name is `cname`. CAGI does not read `inroutes.trunkname`. | Deliberate |
+| `inroutes` | `disa`, `disapass`, `callback` | Intentionally retired / hidden. | Deliberate (locked) |
+| `inroutes` | `callerid`, `callprogress`, `host`, `peername`, `username`, `password`, `register`, `pjsipreg`, `iaxreg`, `privileged`, `match`, `transform`, `transport` | Trunk-table leftovers still present in `inroutes` schema; not shown. | Deliberate |
+| `cos` | `defaultopen`, `defaultclosed` | Still in schema, `ClassOfServiceController::$updateableColumns`, and Vue `<script setup>` refs (`editDefaultopen`/`editDefaultclosed`); intentionally removed from template (replaced by `CosProfile*` default profile). | Deliberate (locked) |
+| `agent` | `conf` | Not shown in `sarkagent` either. | Deliberate |
+| `dateseg` | `datemonth`, `month` | DayTimer API already accepts `datemonth` 1–31/`*` and `month` jan–dec/`*`. SPA Day timers only expose `dayofweek`. sail65 `sarktimer` also omitted them. Customer may later want specific dates in the year. | Deferred |
+| `users` | `endpoint` | Extension mapping (`GET users/endpoint/{endpoint}` exists in API); no SPA input. | Deferred |
+| `users` | `role` | Deprecated; replaced by `abilities`. | Deliberate (locked) |
+| `page` | `pkey`, `pagegroup`, `active`, `cluster`, `cname`, `description` | Table still exists in `sqlite_create_tenant.sql`; no SPA panel or API route. | Deferred (with `sarkmcast`) |
 
 ---
 
@@ -125,22 +130,22 @@ Reported for completeness so nothing accidentally dropped is missed.
 
 | `sail65` table | Removed columns / tables | Verdict |
 |---|---|---|
-| `globals` | `AGENTSTART`, `SIPIAXSTART`, `SUPEMAIL`, `SIPMULTICAST`, `ZTP`, `CLUSTER` (always multi-tenant), `PROXY`, `RUNFOP`, `FOPPASS`, `EURL`, `CALLPARKING`, `MONITORTYPE`, `FAX`, `FAXDETECT`, `USERCREATE`, `ASTDLIM`, `CONFTYPE`, `CFEXTRN` (superseded by `cfwdextern_rule`), `FQDNDROPBUFF`, `FQDNHTTP`, `FQDNTRUST`, `LACL`, `VCLFULL`, `HACLUSTERIP`, `HAUSECLUSTER`, `HAAUTOFAILBACK`, `HAENCRYPT`, `HAMODE`, `HAPRINODE`, `HASECNODE`, `HASYNCH` | Pending |
-| `globals` *(unused in SARK 4.x)* | `ALERT`, `ATTEMPTRESTART`, `CDR`, `DIGITS`, `EXTLIM`, `G729`, `LKEY`, `MEETMEDIAL`, `MISDNRUN`, `NUMGROUPS`, `ONBOARDMENU`, `OPRT`, `PCICARDS`, `PKTINSPECT`, `PROXYIGNORE`, `RECRSYNCPARMS`, `RESTART`, `RHINOSPF`, `SMSALERT`, `SMSC`, `SNO`, `TFTP`, `UNDO`, `UNDONUM`, `UNDOONOFF`, `USBRECDISK`, `VLIBS`, `XMPP`, `XMPPSERV` | Pending |
-| `Cluster` | `callgroup`, `ldapropwd`, `routeclassoverride` | Pending |
-| `IPphone` | `location` (`local`/`remote`), `sipiaxfriend`, `channel`, `dialstring`, `externalip`, `newformat`, `openfirewall`, `twin` | Pending |
-| `IPphone_FKEY` | Entire table (per-extension BLF/DSS keys) | Pending |
-| `Device`, `Device_FKEY` | Entire tables (dropped 2026-08-25; partially replaced by `provision_stream`, no BLF templates) | Pending |
-| `lineIO` | `predial`, `postdial`, `custom`, `sipiaxpeer`, `sipiaxuser`, `pjsipuser` (replaced by `pjsip_overlay`), `carrier`, `carriertype`, `channel`, `closegreet`, `opengreet`, `didnumber`, `faxdetect`, `remotenum`, `routeable`, `routeclassopen`, `routeclassclosed`, `zapcaruser` | Pending |
-| `lineIO` *(unused legacy)* | `closecallback`, `closecustom`, `closedisa`, `closeext`, `closeivr`, `closequeue`, `closesibling`, `closespeed`, `ext`, `forceivr`, `lcl`, `macaddr`, `method`, `monitor`, `openfirewall`, `opensibling`, `pat`, `provision`, `queue`, `service`, `speed`, `transformclip`, `trunk` | Pending |
-| `Queue` | `conf` (raw `queues.conf` textarea — replaced by structured columns + `queue_overlay`) | Pending |
-| `speed` | Entire Ring Groups table (replaced by `queue`) | Pending |
-| `callback` | Entire table (retired) | Pending |
-| `Carrier`, `mfgmac` | Entire tables | Pending |
-| `ivrmenu` | `routeclass0`–`11`, `timeoutrouteclass` | Pending |
-| `Holiday` | `routeclass` | Pending |
-| `UserPanel`, `Panel`, `PanelGroup`, `PanelGroupPanel` | Entire tables (replaced by `users.abilities` + `allowed_clusters`) | Pending |
-| `clid_blacklist` | Replaced by greenfield `clid_block` | Pending |
+| `globals` | `AGENTSTART`, `SIPIAXSTART`, `SUPEMAIL`, `SIPMULTICAST`, `ZTP`, `CLUSTER` (always multi-tenant), `PROXY`, `RUNFOP`, `FOPPASS`, `EURL`, `CALLPARKING`, `MONITORTYPE`, `FAX`, `FAXDETECT`, `USERCREATE`, `ASTDLIM`, `CONFTYPE`, `CFEXTRN` (superseded by `cfwdextern_rule`), `FQDNDROPBUFF`, `FQDNHTTP`, `FQDNTRUST`, `LACL`, `VCLFULL`, `HACLUSTERIP`, `HAUSECLUSTER`, `HAAUTOFAILBACK`, `HAENCRYPT`, `HAMODE`, `HAPRINODE`, `HASECNODE`, `HASYNCH` | Deliberate |
+| `globals` *(unused in SARK 4.x)* | `ALERT`, `ATTEMPTRESTART`, `CDR`, `DIGITS`, `EXTLIM`, `G729`, `LKEY`, `MEETMEDIAL`, `MISDNRUN`, `NUMGROUPS`, `ONBOARDMENU`, `OPRT`, `PCICARDS`, `PKTINSPECT`, `PROXYIGNORE`, `RECRSYNCPARMS`, `RESTART`, `RHINOSPF`, `SMSALERT`, `SMSC`, `SNO`, `TFTP`, `UNDO`, `UNDONUM`, `UNDOONOFF`, `USBRECDISK`, `VLIBS`, `XMPP`, `XMPPSERV` | Deliberate |
+| `Cluster` | `callgroup`, `ldapropwd`, `routeclassoverride` | Deliberate |
+| `IPphone` | `location` (`local`/`remote`), `sipiaxfriend`, `channel`, `dialstring`, `externalip`, `newformat`, `openfirewall`, `twin` | Deliberate — sail65 `ipphone.twin` was unused. Live twinning is `cellphone` + `celltwin` (already in SPA). Missing AstDB `srktwin` write is the §2 Erroneous gap. |
+| `IPphone_FKEY` | Entire table (per-extension BLF/DSS keys) | Deliberate |
+| `Device`, `Device_FKEY` | Entire tables (dropped 2026-08-25; partially replaced by `provision_stream`, no BLF templates) | Deliberate |
+| `lineIO` | `predial`, `postdial`, `custom`, `sipiaxpeer`, `sipiaxuser`, `pjsipuser` (replaced by `pjsip_overlay`), `carrier`, `carriertype`, `channel`, `closegreet`, `opengreet`, `didnumber`, `faxdetect`, `remotenum`, `routeable`, `routeclassopen`, `routeclassclosed`, `zapcaruser` | Deliberate |
+| `lineIO` *(unused legacy)* | `closecallback`, `closecustom`, `closedisa`, `closeext`, `closeivr`, `closequeue`, `closesibling`, `closespeed`, `ext`, `forceivr`, `lcl`, `macaddr`, `method`, `monitor`, `openfirewall`, `opensibling`, `pat`, `provision`, `queue`, `service`, `speed`, `transformclip`, `trunk` | Deliberate |
+| `Queue` | `conf` (raw `queues.conf` textarea — replaced by structured columns + `queue_overlay`) | Deliberate |
+| `speed` | Entire Ring Groups table (replaced by `queue`) | Deliberate |
+| `callback` | Entire table (retired) | Deliberate |
+| `Carrier`, `mfgmac` | Entire tables | Deliberate |
+| `ivrmenu` | `routeclass0`–`11`, `timeoutrouteclass` | Deliberate |
+| `Holiday` | `routeclass` | Deliberate |
+| `UserPanel`, `Panel`, `PanelGroup`, `PanelGroupPanel` | Entire tables (replaced by `users.abilities` + `allowed_clusters`) | Deliberate |
+| `clid_blacklist` | Replaced by greenfield `clid_block` | Deliberate |
 
 ---
 
@@ -148,30 +153,35 @@ Reported for completeness so nothing accidentally dropped is missed.
 
 | Panel | Item / directive | `sail65` | `pbx3spa` | Verdict |
 |---|---|---|---|---|
-| Extensions (Detail) | Voicemail actions (`vdelete`, `vreset`) | Toggle on edit to delete messages / reset PIN | Missing | Pending |
-| Extensions (Detail) | Phone control (`notify`, `sync`, `rlse`) | Action bar buttons when qualified (`notify`, `sync`, VXT `rlse`) | Missing | Pending |
-| Extensions (Detail) | Cross-reference (`xref`) | Read-only reference list | Missing | Pending |
-| Extensions (Create) | Bulk create (`blksize`, `macblock`), `adopt`, `vxtdevice` | Supported on Create | Missing (single create only) | Pending |
-| Extensions (Create) | `Custom` extension (`cdialstring`) | Supported | Missing | Pending |
-| Extensions (Create) | `extalert`, `sndcreds` | Present | Detail only (not on Create) | Pending |
-| Trunks (Create) | Separate `username`, `peername`, `privileged` | Present on Create | Detail only; Create hard-sets `username = pkey` | Pending |
-| Trunks (Create) | `IAX2`, `Custom`, `DAHDI` trunk types | Supported | SIP only (`SND` / `RCV` / trusted) | Pending |
-| Inbound Routes (Create) | `description`, `trunkname`, `smartlink` | `trunkname` + `smartlink` on Create | `description` is Detail-only; `trunkname` and `smartlink` missing | Pending |
-| Network | Static IP/CIDR (`lanipaddr`), `gatewayip` | Editable | Read-only `Local IP` only | Pending |
-| Network | IPv4 DHCP server (`dhcpd` toggle, `dhcpstart`, `dhcpend`) | Editable | Missing | Pending |
-| Network | IPv6 addresses (`IPV6GUA`, `IPV6LLA`, `IPV6ULA`) | Displayed | Missing | Pending |
-| Network | `sshport` | Supported | Missing | Pending |
-| Globals / Logs | Clear PCAP logs (`sipcapClear`) | Button in `sarkglobal` | Missing | Pending |
-| Logs | Interactive SIP PCAP filter (`logsipfilter`) | Input in `sarkpcap` | Missing (`LogsListView` has arm/disarm + archive download) | Pending |
-| Globals / Tenants | `countrycode` → `/etc/asterisk/indications.conf` | ISO alpha code; `sed` updates `country=` on save | Numeric dial code (`44`) on `cluster`; no `indications.conf` update | Pending |
-| Certificates | Remove Let's Encrypt cert (`endLeRemove`) | Button in `sarkcert` | Missing (no `DELETE /certificates/letsencrypt` API route) | Pending |
-| Certificates | Custom cert input | Textarea paste | File upload | Pending |
-| Backup | Password re-confirmation on restore | Required | No password prompt (all 5 restore checkboxes exist) | Pending |
-| Firewall | Shorewall columns (`connrate`, editable `action`, `fwdest`, `fwsport`, `fworigdest`) | Separate IPv4/IPv6 Shorewall tables | Unified UFW view (`from`, `port`, `proto`, `comment`) | Pending |
-| Custom Apps (Detail) | Cross-reference (`xref`) | Read-only reference list | Missing | Pending |
-| Users (List) | One-click `resetpwd` column | On list | On `UserEditView` only | Pending |
-| Agents (List) | `Q3`–`Q6`, `PIN`, live `state` | Shown on list | List shows `Q1`–`Q2` only (`Q3`–`Q6` & `PIN` editable on Detail) | Pending |
-| Conferences (List) | `pin`, `adminpin`, live `status` | Shown on list | Omitted from list (`pin`/`adminpin` editable on Detail) | Pending |
+| Extensions (Detail) | Voicemail actions (`vdelete`, `vreset`) | Toggle on edit to delete messages / reset PIN | Missing | Deferred — voicemail is live; PIN still defaults to the extension number in `voicemail.conf`. No API yet. |
+| Extensions (Detail) | Phone control (`notify`, `sync`) | Action bar buttons when qualified | Missing (SPA has **Reset provision state** only) | Deferred |
+| Extensions (Detail) | VXT `rlse` | Action bar when VXT | Missing | Deliberate (VXT gone) |
+| Extensions (Detail) | Cross-reference (`xref`) | Read-only reference list | Missing | Deferred |
+| Extensions (Create) | Bulk create (`blksize`, `macblock`), `adopt` | Supported on Create | Missing (single create only) | Deferred |
+| Extensions (Create) | `vxtdevice` | Supported on Create | Missing | Deliberate (VXT gone) |
+| Extensions (Create) | `Custom` extension (`cdialstring`) | Supported | Missing (SIP \| WebRTC only) | Deferred |
+| Extensions (Create) | `extalert`, `sndcreds` | Present | Detail only (not on Create) | Deliberate (schema defaults; both on Detail) |
+| Trunks (Create) | Separate `username`, `peername`, `privileged` | Present on Create | Detail only; Create hard-sets `username = pkey` | Deliberate (Create defaults; Detail edits all three; `privileged` is live in GenClass) |
+| Trunks (Create) | `IAX2` | Supported | SIP only (`SND` / `RCV` / trusted); Detail shows leftover IAX2 as unsupported | Deferred (`COMPLEX_CREATE_PLAN.md` parks IAX2 until needed; GenClass still generates IAX) |
+| Trunks (Create) | `Custom`, `DAHDI` trunk types | Supported | SIP only | Deliberate |
+| Inbound Routes (Create) | `description` | Detail (and often Create) | Detail-only | Deliberate (Detail has Description and Name/`cname`) |
+| Inbound Routes | `trunkname`, `smartlink` | `trunkname` + `smartlink` on Create | Missing | Deliberate (`smartlink` gone; API defaults `trunkname` to the DiD; SPA Name is `cname`) |
+| Network | Static IP/CIDR (`lanipaddr`), `gatewayip` | Editable | Read-only `Local IP`; editable **Static IPv4** | Deliberate (OS addressing stays with install/netplan; SIP identity is Static IPv4) |
+| Network | IPv4 DHCP server (`dhcpd` toggle, `dhcpstart`, `dhcpend`) | Editable | Missing | Deliberate (no PBX DHCP product; opt66 is assist-only) |
+| Network | IPv6 addresses (`IPV6GUA`, `IPV6LLA`, `IPV6ULA`) | Displayed | Missing | Deferred |
+| Network | `sshport` | Supported | Missing | Deliberate (Firewall panel owns :22) |
+| Globals / Logs | Clear PCAP logs (`sipcapClear`) | Button in `sarkglobal` | Missing | Deferred (retention ages files; Logs already arms/disarms and downloads) |
+| Logs | Interactive SIP PCAP filter (`logsipfilter`) | Input in `sarkpcap` | Missing | Deliberate — keep the SIP text/pcap **list**, download, and archive for test review. Interactive filter / browser live follow is out of v1 (`HOME_SIP_LOGGING_REQUIREMENTS.md`). |
+| Globals / Tenants | `countrycode` → `/etc/asterisk/indications.conf` | ISO alpha code; `sed` updates `country=` on save | Numeric dial code (`44`) on `cluster`; no `indications.conf` update | Erroneous — same as §2 `cluster.countrycode` |
+| Certificates | Remove Let's Encrypt cert (`endLeRemove`) | Button in `sarkcert` | Missing (no `DELETE /certificates/letsencrypt` API route) | Deferred (spec covers LE setup/sync/renew and custom Remove; custom install already overrides LE) |
+| Certificates | Custom cert input | Textarea paste | File upload | Deliberate |
+| Backup | Password re-confirmation on restore | Required | No password prompt (all 5 restore checkboxes exist) | Deliberate (Sanctum session + confirm modal) |
+| Firewall | Shorewall columns (`connrate`, editable `action`, `fwdest`, `fwsport`, `fworigdest`) | Separate IPv4/IPv6 Shorewall tables | Unified UFW view (`from`, `port`, `proto`, `comment`) | Deliberate (UFW allow-list; `connrate` dropped in **F10**) |
+| Custom Apps (Detail) | Cross-reference (`xref`) | Read-only reference list | Missing | Deferred |
+| Users (List) | One-click `resetpwd` column | On list | On `UserEditView` only | Deliberate (force-password on User Edit with confirmation) |
+| Agents (List) | `Q3`–`Q6`, `PIN`, live `state` | Shown on list | List shows `Q1`–`Q2` only (`Q3`–`Q6` & `PIN` editable on Detail) | Deferred (Detail is complete) |
+| Conferences (List) | `pin`, `adminpin` | Shown on list | Omitted from list (`pin`/`adminpin` editable on Detail) | Deliberate (PINs stay off the list) |
+| Conferences (List) | live `status` | Shown on list | Omitted from list | Deferred |
 
 ---
 
@@ -182,7 +192,7 @@ Reported for completeness so nothing accidentally dropped is missed.
 | `cluster.callrecord_1` | `None`, `OTR`, `OTRR`, `In`, `Out`, `Both` | `None`, `In`, `Out`, `Both` (`OTR`/`OTRR` removed) | Deliberate (`OTR`/`OTRR` gone; `None`/`In`/`Out`/`Both` only) |
 | `devicerec` (Extension / Trunk) | Includes `OTR`, `OTRR` | Coerces `OTR`/`OTRR` → `Both` | Deliberate (`OTR`/`OTRR` gone) |
 | `devicerec` (Queue / Inbound Route) | Includes `OTR`, `OTRR` | Coerces `OTR`/`OTRR` → `default` | Deliberate (`OTR`/`OTRR` gone) |
-| `cluster.play_busy`, `cluster.play_congested` | 3-way: `YES`, `NO`, `SIGNAL` | Binary: `YES`, `NO` (`1` / `0`) | Deliberate (`SIGNAL` is not supported in `pbx3cagi`, `agi_sqlite.c` maps `INTEGER` to `YES`/`NO`, and `pbx3cagi.c` has no `SIGNAL` branch; note: remove stale `SIGNAL` mention from `tt_help_core`) |
+| `cluster.play_busy`, `cluster.play_congested` | 3-way: `YES`, `NO`, `SIGNAL` | Binary: `YES`, `NO` (`1` / `0`) | Deliberate (`SIGNAL` is not supported in `pbx3cagi`). **Erroneous leftover:** help still mentions `SIGNAL` in `tt_help_core` / `sqlite_message.sql`. |
 
 ---
 
@@ -192,27 +202,27 @@ Reported for completeness so nothing accidentally dropped is missed.
 
 | `sail65` panel | Purpose | `pbx3` status | Verdict |
 |---|---|---|---|
-| `sarkmcast` | Multicast paging | `page` table still exists; no UI or API route | Pending |
-| `sarkldap` | Directory CRUD | Parked | Pending |
-| `sarkfail2ban` | Instance Fail2Ban status / unban / whitelist / mail toggle | Not in instance SPA *(SBC admin has its own)* | Pending |
-| `sarkfqdnwlist` | Dynamic FQDN whitelist (`pbx3_inline_fqdn`) | No UI | Pending |
-| `sarkipblacklist` | IP blacklist | No UI *(distinct from `clid_block` / `ClidBlocks*`)* | Pending |
-| `sarkpcap` | SIP PCAP log viewer / filter | Partial: arm/disarm & archive in `LogsListView` | Pending |
-| `sarkshell` | Web console | Parked | Pending |
-| `sarkfreset` | Factory reset | Parked | Pending |
-| `sarkwallboard` | AMI wallboard | Parked | Pending |
+| `sarkmcast` | Multicast paging | `page` table still exists; no UI or API route | Deferred (with §2 `page`) |
+| `sarkldap` | Directory CRUD | Parked | Deferred (`LDAP_TENANT_PANEL_PARKED.md`) |
+| `sarkfail2ban` | Instance Fail2Ban status / unban / whitelist / mail toggle | Not in instance SPA *(SBC admin has its own)* | Deferred — product TODO **0aa**: needed on singletons; also on a fleet member that accepts traffic from elsewhere. Do not replace SBC admin Fail2ban. |
+| `sarkfqdnwlist` | Dynamic FQDN whitelist (`pbx3_inline_fqdn`) | No UI | Deliberate (UFW retired STRING / `fqdninspect`; **F2**) |
+| `sarkipblacklist` | IP blacklist | No UI *(distinct from `clid_block` / `ClidBlocks*`)* | Deliberate (Shorewall blacklist dropped; CLID blocks are a separate panel; host bans go through Fail2ban **0aa**) |
+| `sarkpcap` | SIP PCAP log viewer / filter | Partial: arm/disarm, list/download, and archive in `LogsListView` | Deliberate — keep the Logs list for test review. Interactive viewer is out of v1. |
+| `sarkshell` | Web console | Parked | Deferred |
+| `sarkfreset` | Factory reset | Parked | Deferred |
+| `sarkwallboard` | AMI wallboard | Parked | Deferred (`TODO.md` §13) |
 
-### Replaced, retired, or won't-do
+### Replaced, retired, deferred, or won't-do
 
 | `sail65` panel | `pbx3` disposition | Verdict |
 |---|---|---|
-| `sarkcallgroup` | Replaced by `Queues*` | Pending (locked) |
-| `sarkdevice` | Partially replaced by `ProvisionStreams*` (no BLF key templates) | Pending (locked) |
-| `sarkreport` | Replaced by inline CSV/PDF exports on selected list views | Pending (locked) |
-| `sarkcallback` | Retired | Pending (locked) |
-| `sark3pcerts` | Won't-do | Pending (locked) |
-| `sarkpci` | DAHDI/PCI hardware — not ported | Pending (locked) |
-| `sarkdiscover`, `sarkphone`, `sarkreception`, `sarksupt` | Not ported / retired | Pending (locked) |
+| `sarkcallgroup` | Replaced by `Queues*` | Deliberate (locked) |
+| `sarkdevice` | Partially replaced by `ProvisionStreams*` (no BLF key templates) | Deliberate (locked) |
+| `sarkreport` | Replaced by inline CSV/PDF exports on selected list views | Deliberate (locked) |
+| `sarkcallback` | Retired | Deliberate (locked) |
+| `sark3pcerts` | Ops-held vendor CA bundle for provision mTLS; no SPA panel today | Deferred — may do later with **limited scope**: view / add-or-replace / remove a vendor CA. Fleet mutate stays on the SBC; the instance SPA is not the fleet CA home of record. |
+| `sarkpci` | DAHDI/PCI hardware — not ported | Deliberate (locked) |
+| `sarkdiscover`, `sarkphone`, `sarkreception`, `sarksupt` | Not ported / retired | Deliberate (locked) |
 
 ---
 
@@ -225,3 +235,16 @@ Reference only — these are present in `pbx3spa` under a different screen:
 - `start` / `stop` / `reboot`: `sarkglobal` / `sarknetwork` → `DashboardView`
 - SIP capture on/off (`sipcapIsOn` / `sipcapIsOff`): `sarkglobal` → `LogsListView` (`armSip` / `disarmSip`)
 - Detail views at full field parity (or beyond): `Greeting`, `IVR`, `DayTimer`, `HolidayTimer`, `Conference`, `Queue`, `CustomApp`.
+
+---
+
+## 8. Pass 2 Erroneous backlog (not implemented)
+
+Do not start these until asked. Deferred items stay listed above for later test review.
+
+1. `globals.syspass` — seed tenant syspass at create is OK; runtime CAGI and generated `*30*`/`*31*` must use `cluster.syspass`; globals must not participate.
+2. Hide `globals.sipflood` on System Globals.
+3. Expose/update `cluster.active`; Inactive suppresses generation.
+4. `cluster.countrycode` — wire `indications.conf`, or hide the field and correct help.
+5. Extension Save writes/clears AstDB `srktwin` from `cellphone` + `celltwin`.
+6. Strip stale `SIGNAL` help for `play_busy` / `play_congested`.

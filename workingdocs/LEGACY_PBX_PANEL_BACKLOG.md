@@ -6,7 +6,7 @@
 
 **Full historical inventory** (previous-PBX panel list + mapping table): private ops **`~/GiT/pbx3-ops/devdocs/archive/legacy-panel-port/`**.
 
-**Not porting:** callback / reception / phone (and similar retired panels); third-party certs panel (only useful with in-house HTTP provisioning — **won't-do** 2026-08-23; use manufacturer RPS — **`PROVISIONING_SERVER_REQUIREMENTS.md`**).
+**Not porting:** callback / reception / phone (and similar retired panels). **Third-party certs panel:** Deferred, limited scope (view / add-or-replace / remove a vendor CA). Fleet CA mutate stays on the SBC. Spec: **`PROVISIONING_SERVER_REQUIREMENTS.md`**. Audit: **`SAIL65_PANEL_GAP_AUDIT.md` §6**.
 
 ---
 
