@@ -1,7 +1,7 @@
 # sail65 → pbx3spa Panel & Variable Gap Audit
 
 **Date:** 2026-12-18  
-**Status:** Pass 1 triaged (2026-12-18); remaining Erroneous fixes implemented (2026-12-19). **Pass 2 (§2–§6) triaged 2026-12-20.** Erroneous Pass 2 fixes are not implemented yet.  
+**Status:** Pass 1 triaged (2026-12-18); remaining Erroneous fixes implemented (2026-12-19). **Pass 2 (§2–§6) triaged 2026-12-20.** Erroneous Pass 2 fixes are not implemented yet. `sarkfail2ban` pulled out as product TODO **0aa** (2026-12-19).  
 **Companion doc:** `LEGACY_PBX_PANEL_BACKLOG.md` · **Roadmap item:** `pbx3/workingdocs/TODO.md` **#0y**
 
 ## Scope & sources compared
@@ -48,7 +48,7 @@ These are mostly Create-time ergonomics, operational directives, list-column omi
 - **Extensions (actions & Create extras)** — `vdelete`, `vreset`, `notify`, `sync`, `rlse`, `xref`, bulk create (`blksize`, `macblock`), `adopt`, `vxtdevice`, `Custom`, and `extalert`/`sndcreds` on Create.
 - **Custom Apps** (`CustomAppDetailView`) — `xref` only.
 - **Class of Service** (`ClassOfServiceDetailView` / `ClassOfServiceCreateView`) — `defaultopen`/`defaultclosed` are intentionally replaced by `CosProfile*`; low-priority cleanup of unused Vue refs and API allowlist only.
-- **Unported / parked panels (§6)** — `sarkmcast` (`page` table still exists in DB), `sarkldap` (plus parked `LDAP_FIELDS` on Tenant), `sarkfail2ban`, `sarkfqdnwlist`, `sarkipblacklist`, `sarkpcap`, `sarkshell`, `sarkfreset`, `sarkwallboard`.
+- **Unported / parked panels (§6)** — `sarkmcast` (`page` table still exists in DB), `sarkldap` (plus parked `LDAP_FIELDS` on Tenant), `sarkfail2ban` (**0aa** — singleton need; fleet if the home accepts traffic from elsewhere), `sarkfqdnwlist`, `sarkipblacklist`, `sarkpcap`, `sarkshell`, `sarkfreset`, `sarkwallboard`.
 - **Sanity-check last (§2 unused, §3 removed, §6 retired)** — confirms nothing was dropped accidentally; no urgent UI work expected.
 
 ---
