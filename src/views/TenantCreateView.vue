@@ -51,6 +51,7 @@ const localdplan = ref(CLUSTER_CREATE_DEFAULTS.localdplan ?? '')
 const extLen = ref(String(CLUSTER_CREATE_DEFAULTS.ext_len ?? '3'))
 const maxin = ref(String(CLUSTER_CREATE_DEFAULTS.maxin ?? '30'))
 const maxout = ref(String(CLUSTER_CREATE_DEFAULTS.maxout ?? '30'))
+const active = ref('YES')
 const error = ref('')
 const loading = ref(false)
 const pkeyInput = ref(null)
@@ -84,6 +85,7 @@ function resetForm() {
   extLen.value = String(CLUSTER_CREATE_DEFAULTS.ext_len ?? '3')
   maxin.value = String(CLUSTER_CREATE_DEFAULTS.maxin ?? '30')
   maxout.value = String(CLUSTER_CREATE_DEFAULTS.maxout ?? '30')
+  active.value = 'YES'
   Object.assign(formAdvanced, buildInitialFormAdvanced())
   Object.assign(formTimers, buildInitialFormTimers())
   Object.assign(formCallRecording, buildInitialFormCallRecording())
@@ -125,6 +127,7 @@ async function onSubmit(e) {
       ...(parseNum(extLen.value) !== undefined && { ext_len: parseNum(extLen.value) }),
       ...(parseNum(maxin.value) !== undefined && { maxin: parseNum(maxin.value) }),
       ...(parseNum(maxout.value) !== undefined && { maxout: parseNum(maxout.value) }),
+      active: active.value === 'NO' ? 'NO' : 'YES',
       ...buildTimersPayload(formTimers),
       ...buildAdvancedPayload(formAdvanced),
       ...buildCallRecordingPayload(formCallRecording),
@@ -253,6 +256,14 @@ onMounted(async () => {
           type="text"
           placeholder="Short description"
           :required="true"
+        />
+        <FormToggle
+          id="active"
+          v-model="active"
+          label="Active"
+          help-pkey="active"
+          yes-value="YES"
+          no-value="NO"
         />
         <FormField
           id="clusterclid"

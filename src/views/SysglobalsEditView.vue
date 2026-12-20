@@ -45,7 +45,6 @@ const editRecmount = ref('')
 const editRecqdither = ref('')
 const editRecqsearchlim = ref('')
 const editSessiontimout = ref('')
-const editSipflood = ref('')
 const editSysop = ref('')
 const editCosstart = ref('ON')
 
@@ -76,7 +75,6 @@ function syncEditFromSysglobal() {
   editRecqdither.value = g.recqdither ?? ''
   editRecqsearchlim.value = g.recqsearchlim ?? ''
   editSessiontimout.value = g.sessiontimout != null ? String(g.sessiontimout) : ''
-  editSipflood.value = g.sipflood ?? ''
   editSysop.value = g.sysop != null ? String(g.sysop) : ''
   const cs = g.cosstart
   editCosstart.value =
@@ -187,8 +185,6 @@ async function saveEdit(e) {
       editSessiontimout.value !== '' && editSessiontimout.value != null
         ? parseInt(editSessiontimout.value, 10)
         : null
-    body.sipflood =
-      editSipflood.value && editSipflood.value.trim() !== '' ? editSipflood.value.trim() : null
     body.sysop =
       editSysop.value !== '' && editSysop.value != null ? parseInt(editSysop.value, 10) : null
     body.cosstart = editCosstart.value === 'OFF' ? 'OFF' : 'ON'
@@ -317,7 +313,6 @@ onMounted(fetchSysglobal)
 
       <h2 class="detail-heading">SIP</h2>
       <div class="form-fields">
-        <FormField id="edit-sipflood" v-model="editSipflood" label="SIP Flood Protection" />
         <FormField
           id="edit-maxin"
           v-model="editMaxin"
