@@ -166,7 +166,7 @@ Reported for completeness so nothing accidentally dropped is missed.
 | Trunks (Create) | `Custom`, `DAHDI` trunk types | Supported | SIP only | Deliberate |
 | Inbound Routes (Create) | `description` | Detail (and often Create) | Detail-only | Deliberate (Detail has Description and Name/`cname`) |
 | Inbound Routes | `trunkname`, `smartlink` | `trunkname` + `smartlink` on Create | Missing | Deliberate (`smartlink` gone; API defaults `trunkname` to the DiD; SPA Name is `cname`) |
-| Network | Static IP/CIDR (`lanipaddr`), `gatewayip` | Editable | Read-only `Local IP`; editable **Static IPv4** | Deliberate (OS addressing stays with install/netplan; SIP identity is Static IPv4) |
+| Network | Static IP/CIDR (`lanipaddr`), `gatewayip` | Editable | Read-only `Local IP`; editable **Static IPv4** | Erroneous — **host apply missing**. Primary LAN stays install/netplan. sail65 Save added/removed `STATICIPV4` as a secondary `/32`; pbx3 Save only wrote the DB. Fix: API Save/Commit run `apply-staticipv4.php`; boot unit re-adds the `/32`. |
 | Network | IPv4 DHCP server (`dhcpd` toggle, `dhcpstart`, `dhcpend`) | Editable | Missing | Deliberate (no PBX DHCP product; opt66 is assist-only) |
 | Network | IPv6 addresses (`IPV6GUA`, `IPV6LLA`, `IPV6ULA`) | Displayed | Missing | Deferred |
 | Network | `sshport` | Supported | Missing | Deliberate (Firewall panel owns :22) |
