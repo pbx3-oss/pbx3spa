@@ -36,11 +36,11 @@
     "eslint-plugin-vue": "^10.8.0",
     "globals": "^17.4.0",
     "prettier": "^3.8.1",
-    "vite": "^6.4.5",
+    "vite": "^6.4.6",
     "vitest": "^4.1.12"
   },
   "overrides": {
     "cross-spawn": "7.1.2",
-    "minimatch": "11.0.8"
+    "minimatch": "11.0.10"
   }
 }
