@@ -91,7 +91,7 @@ Some resources are **singletons**: exactly one record per instance (e.g. system 
 - **Single Edit panel** — one view that loads the singleton (e.g. `GET /sysglobals`), shows a form, and saves (e.g. `PUT /sysglobals`). No route parameter (no `:shortuid` or `:pkey`).
 - **No Delete button** — omit Delete and DeleteConfirmModal; show only **Save** and **Cancel** at top and bottom.
 - **Heading** — use a static heading (e.g. "System Globals") since there is no item name.
-- **Top link** — use **`PanelBackLink`** with `label="Dashboard"` and `:to="{ name: 'dashboard' }"` (or the correct parent if the singleton moves under another hub). Same for **Network / IP settings** (`NetworkView.vue`).
+- **Top link** — use **`PanelBackLink`** with `label="Home"` and `:to="{ name: 'dashboard' }"` (or the correct parent if the singleton moves under another hub). Same for **Network / IP settings** (`NetworkView.vue`). Customer-facing name is **Home**; there is no separate Dashboard panel.
 - **Everything else** follows the pattern: FormField/FormSelect/FormToggle, `form-fields`, section headings, API field parity, `firstErrorMessage`, toast, Escape to go back. Use `.edit-actions` and `.edit-actions-top` for the action row in both positions.
 
 **Reference:** `SysglobalsEditView.vue` (route `/sysglobals`, API `GET`/`PUT` `sysglobals`), `NetworkView.vue` (`/ip-settings`).

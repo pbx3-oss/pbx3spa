@@ -223,6 +223,7 @@ Reported for completeness so nothing accidentally dropped is missed.
 | `sark3pcerts` | Ops-held vendor CA bundle for provision mTLS; no SPA panel today | Deferred — may do later with **limited scope**: view / add-or-replace / remove a vendor CA. Fleet mutate stays on the SBC; the instance SPA is not the fleet CA home of record. |
 | `sarkpci` | DAHDI/PCI hardware — not ported | Deliberate (locked) |
 | `sarkdiscover`, `sarkphone`, `sarkreception`, `sarksupt` | Not ported / retired | Deliberate (locked) |
+| `sarksplash` | Replaced by Instance **Home** (`DashboardView`). Do **not** port a separate Dashboard panel. Load graphs (when scheduled) extend Home — `HOME_CDR_LOAD_REQUIREMENTS.md`. | Deliberate (locked 2026-12-21) |
 
 ---
 
