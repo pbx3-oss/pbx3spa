@@ -256,7 +256,12 @@ onMounted(async () => {
         />
         <FormReadonly id="ip-hostname" label="Hostname" :value="network?.hostname ?? '—'" />
         <FormReadonly id="ip-localip" label="Local IP" :value="network?.local_ip ?? '—'" />
-        <FormField id="ip-staticipv4" v-model="editStaticipv4" label="Static IPv4" />
+        <FormField
+          id="ip-staticipv4"
+          v-model="editStaticipv4"
+          label="Static IPv4"
+          hint="Secondary address on this host. Save adds it as /32 beside Local IP; Commit binds SIP to it. Leave blank to remove."
+        />
         <FormReadonly id="ip-publicip" label="Public IP" :value="network?.public_ip ?? '—'" />
         <FormField
           id="ip-edomain"
