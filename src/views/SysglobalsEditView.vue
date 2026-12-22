@@ -227,7 +227,7 @@ onMounted(fetchSysglobal)
 
 <template>
   <div class="edit-view" @keydown="onKeydown">
-    <PanelBackLink :to="{ name: 'dashboard' }" label="Dashboard" class="edit-header">
+    <PanelBackLink :to="{ name: 'dashboard' }" label="Home" class="edit-header">
       <h1>{{ globalsHeading }}</h1>
     </PanelBackLink>
 
