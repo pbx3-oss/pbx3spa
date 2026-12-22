@@ -1,7 +1,7 @@
 # sail65 → pbx3spa Panel & Variable Gap Audit
 
 **Date:** 2026-12-18  
-**Status:** Pass 1 triaged (2026-12-18); remaining Erroneous fixes implemented (2026-12-19). **Pass 2 (§2–§6) triaged 2026-12-20.** Pass 2 Erroneous fixes implemented 2026-12-20, including `cluster.countrycode` → `indications.conf` on Commit. `sarkfail2ban` pulled out as product TODO **0aa** (2026-12-19).  
+**Status:** Pass 1 triaged (2026-12-18); remaining Erroneous fixes implemented (2026-12-19). **Pass 2 (§2–§6) triaged 2026-12-20.** Pass 2 Erroneous fixes implemented 2026-12-20, including `cluster.countrycode` → `indications.conf` on Commit. `sarkfail2ban` pulled out as product TODO **0aa** (2026-12-19). Network Static IPv4 host apply + header Commit implemented 2026-12-21 (product **0x**).  
 **Companion doc:** `LEGACY_PBX_PANEL_BACKLOG.md` · **Roadmap item:** `pbx3/workingdocs/TODO.md` **#0y**
 
 ## Scope & sources compared
@@ -166,7 +166,7 @@ Reported for completeness so nothing accidentally dropped is missed.
 | Trunks (Create) | `Custom`, `DAHDI` trunk types | Supported | SIP only | Deliberate |
 | Inbound Routes (Create) | `description` | Detail (and often Create) | Detail-only | Deliberate (Detail has Description and Name/`cname`) |
 | Inbound Routes | `trunkname`, `smartlink` | `trunkname` + `smartlink` on Create | Missing | Deliberate (`smartlink` gone; API defaults `trunkname` to the DiD; SPA Name is `cname`) |
-| Network | Static IP/CIDR (`lanipaddr`), `gatewayip` | Editable | Read-only `Local IP`; editable **Static IPv4** | Erroneous — **host apply missing**. Primary LAN stays install/netplan. sail65 Save added/removed `STATICIPV4` as a secondary `/32`; pbx3 Save only wrote the DB. Fix: API Save/Commit run `apply-staticipv4.php`; boot unit re-adds the `/32`. |
+| Network | Static IP/CIDR (`lanipaddr`), `gatewayip` | Editable | Read-only `Local IP`; editable **Static IPv4** | Erroneous — **implemented 2026-12-21**. Primary LAN stays install/netplan. Save/Commit run `apply-staticipv4.php`; boot unit re-adds the `/32`. Local IP stays the primary LAN address. Network shows header **Commit** so Save can be applied on the same panel. |
 | Network | IPv4 DHCP server (`dhcpd` toggle, `dhcpstart`, `dhcpend`) | Editable | Missing | Deliberate (no PBX DHCP product; opt66 is assist-only) |
 | Network | IPv6 addresses (`IPV6GUA`, `IPV6LLA`, `IPV6ULA`) | Displayed | Missing | Deferred |
 | Network | `sshport` | Supported | Missing | Deliberate (Firewall panel owns :22) |
