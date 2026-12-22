@@ -122,7 +122,7 @@ const queueExportColumns = computed(() => [
     label: 'Description',
     getValue: (q) => (q.description != null && q.description !== '' ? q.description : '—')
   },
-  { key: 'strategy', label: 'Strategy' },
+  { key: 'strategy', label: 'Queue Strategy' },
   {
     key: 'timeout',
     label: 'Agent ring',
@@ -301,7 +301,7 @@ onMounted(loadQueues)
               :class="sortClass('strategy')"
               @click="setSort('strategy')"
             >
-              Strategy
+              Queue Strategy
             </th>
             <th
               class="th-sortable"

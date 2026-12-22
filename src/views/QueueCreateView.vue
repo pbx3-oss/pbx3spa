@@ -370,7 +370,8 @@ async function onSubmit(e) {
         <FormSelect
           id="strategy"
           v-model="strategy"
-          label="Strategy"
+          label="Queue Strategy"
+          help-pkey="queuestrategy"
           :options="strategyOptions"
         />
         <FormSelect
