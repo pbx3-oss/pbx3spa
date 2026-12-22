@@ -376,7 +376,8 @@ async function onSubmit(e) {
         <FormSelect
           id="greetnum"
           v-model="greetnum"
-          label="Greeting number"
+          label="Pre-queue greeting"
+          help-pkey="preannounce"
           :options="greetnumOptions"
           :loading="greetingsLoading"
         />

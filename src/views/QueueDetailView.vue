@@ -455,7 +455,8 @@ const panelTitleTenantSuffix = computed(() => {
             <FormSelect
               id="edit-greetnum"
               v-model="editGreetnum"
-              label="Greeting number"
+              label="Pre-queue greeting"
+              help-pkey="preannounce"
               :options="greetnumOptions"
               :loading="greetingsLoading"
             />
