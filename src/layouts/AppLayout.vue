@@ -23,7 +23,6 @@ const COMMIT_HIDDEN_PATH_PREFIXES = [
   '/certificates',
   '/firewall',
   '/help-messages',
-  '/ip-settings',
   '/logs',
   '/recordings',
   '/cdr',
