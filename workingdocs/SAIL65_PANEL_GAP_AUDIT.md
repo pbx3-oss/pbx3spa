@@ -1,7 +1,7 @@
 # sail65 → pbx3spa Panel & Variable Gap Audit
 
 **Date:** 2026-12-18  
-**Status:** Pass 1 triaged (2026-12-18); remaining Erroneous fixes implemented (2026-12-19). **Pass 2 (§2–§6) triaged 2026-12-20.** Pass 2 Erroneous fixes implemented 2026-12-20, including `cluster.countrycode` → `indications.conf` on Commit. `sarkfail2ban` pulled out as product TODO **0aa** (2026-12-19). Network Static IPv4 host apply + header Commit implemented 2026-12-21 (product **0x**).  
+**Status:** Pass 1 triaged (2026-12-18); remaining Erroneous fixes implemented (2026-12-19). **Pass 2 (§2–§6) triaged 2026-12-20.** Pass 2 Erroneous fixes implemented 2026-12-20, including `cluster.countrycode` → `indications.conf` on Commit. `sarkfail2ban` pulled out as product TODO **0aa** (2026-12-19). Network Static IPv4 host apply + header Commit implemented 2026-12-21 (product **0x**). Queue `greetnum` relabelled **Pre-queue greeting** with sail65 `preannounce` help (2026-12-22).  
 **Companion doc:** `LEGACY_PBX_PANEL_BACKLOG.md` · **Roadmap item:** `pbx3/workingdocs/TODO.md` **#0y**
 
 ## Scope & sources compared
@@ -235,6 +235,7 @@ Reference only — these are present in `pbx3spa` under a different screen:
 - `start` / `stop` / `reboot`: `sarkglobal` / `sarknetwork` → `DashboardView`
 - SIP capture on/off (`sipcapIsOn` / `sipcapIsOff`): `sarkglobal` → `LogsListView` (`armSip` / `disarmSip`)
 - Detail views at full field parity (or beyond): `Greeting`, `IVR`, `DayTimer`, `HolidayTimer`, `Conference`, `Queue`, `CustomApp`.
+- `queue.greetnum`: sail65 **Preannounce** → SPA **Pre-queue greeting** (Create/Detail). Stored column and API stay `greetnum`. Help key `preannounce` (2026-12-22; operator lab OK on px1 solo).
 
 ---
 
