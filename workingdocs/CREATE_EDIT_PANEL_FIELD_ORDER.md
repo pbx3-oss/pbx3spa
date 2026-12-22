@@ -226,14 +226,14 @@ Detail views only. Section names are headings **inside the form** (not the page 
 ### `QueueCreateView.vue`
 
 1. **Identity** — Queue Dial, Common name, Description  
-2. **Settings** — Tenant, Active, Device recording, Strategy, Greeting number, Greeting, Options, Music class, Members  
+2. **Settings** — Tenant, Active, Device recording, Queue Strategy, Greeting number, Greeting, Options, Music class, Members  
 3. **Timing & limits** — Timeout, Retry, Wrap-up time, Max length, Divert  
 4. **Advanced** — Alert info, Outcome  
 
 ### `QueueDetailView.vue`
 
 1. **Identity** — Queue Dial (ro), Common name, UID, KSUID, Active, Description  
-2. **Options** — Device recording (required), Strategy, Greeting number, Greeting, Options, Music class, Members  
+2. **Options** — Device recording (required), Queue Strategy, Greeting number, Greeting, Options, Music class, Members  
 3. **Timing & limits** — (same as create)  
 4. **Advanced** — (same as create)  
 

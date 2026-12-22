@@ -449,7 +449,8 @@ const panelTitleTenantSuffix = computed(() => {
             <FormSelect
               id="edit-strategy"
               v-model="editStrategy"
-              label="Strategy"
+              label="Queue Strategy"
+              help-pkey="queuestrategy"
               :options="strategyOptions"
             />
             <FormSelect
