@@ -101,21 +101,12 @@ export const CALL_RECORDING_KEYS = [
   'rec_s3'
 ]
 
-// Monitor paths and hot-desk lease (cluster columns). mixmonitor column remains in DB but is not edited in SPA.
-export const MONITORING_KEYS = ['monitor_out', 'monitor_stage', 'leasedhdtime']
-
-export const MONITORING_FIELDS = [
-  { key: 'monitor_out', label: 'Monitor out path', type: 'text' },
-  { key: 'monitor_stage', label: 'Monitor stage path', type: 'text' },
-  { key: 'leasedhdtime', label: 'Hot desk lease (seconds)', type: 'number' }
-]
-
 export const CALL_RECORDING_FIELDS = [
   {
     key: 'callrecord_1',
-    label: 'Call record 1',
+    label: 'Call recording default',
     type: 'pill',
-    options: ['None', 'In', 'Out', 'Both']
+    options: ['None', 'Inbound', 'Outbound', 'Both']
   },
   { key: 'rec_age', label: 'Rec age', type: 'number' },
   { key: 'rec_file_dlim', label: 'Rec file dlim', type: 'text' },
@@ -297,16 +288,6 @@ export function buildInitialFormCallRecording() {
   )
 }
 
-export function buildInitialFormMonitoring() {
-  return Object.fromEntries(
-    MONITORING_KEYS.map((k) => {
-      const def = CLUSTER_CREATE_DEFAULTS[k]
-      if (def === true || def === false) return [k, def ? 'YES' : 'NO']
-      return [k, def != null ? def : '']
-    })
-  )
-}
-
 /**
  * Initial Timers subsection state.
  */
@@ -366,15 +347,24 @@ export function buildCallControlPayload(formCallControl) {
   return buildPayloadFromFields(formCallControl, CALL_CONTROL_FIELDS)
 }
 
+/** Map stored callrecord_1 (including legacy In / Out) to MixMonitor tokens. */
+export function normalizeCallrecord1(value) {
+  const s = value == null ? '' : String(value).trim()
+  if (s === 'In' || s === 'Inbound') return 'Inbound'
+  if (s === 'Out' || s === 'Outbound') return 'Outbound'
+  if (s === 'Both' || s === 'OTR' || s === 'OTRR') return 'Both'
+  return 'None'
+}
+
 /**
  * Build API payload for Call recording fields from form state.
  */
 export function buildCallRecordingPayload(formCallRecording) {
-  return buildPayloadFromFields(formCallRecording, CALL_RECORDING_FIELDS)
-}
-
-export function buildMonitoringPayload(formMonitoring) {
-  return buildPayloadFromFields(formMonitoring, MONITORING_FIELDS)
+  const out = buildPayloadFromFields(formCallRecording, CALL_RECORDING_FIELDS)
+  if (out.callrecord_1 != null) {
+    out.callrecord_1 = normalizeCallrecord1(out.callrecord_1)
+  }
+  return out
 }
 
 /**

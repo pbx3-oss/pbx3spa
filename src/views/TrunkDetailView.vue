@@ -50,7 +50,6 @@ const editMatch = ref('')
 const editPrivileged = ref('NO')
 const editTechnology = ref('SIP')
 const editPjsipreg = ref('')
-const devicerecOptions = ['None', 'Inbound', 'Outbound', 'Both']
 
 const sipPjsipregOptions = [
   { value: '', label: 'Trusted peer (no outbound registration)' },
@@ -76,13 +75,6 @@ function normalizePjsipregForSelect(v) {
   return ''
 }
 
-function normalizeDevicerec(s) {
-  if (s == null || s === '') return 'None'
-  const v = String(s).trim()
-  if (v === 'OTR' || v === 'OTRR') return 'Both'
-  return devicerecOptions.includes(v) ? v : 'None'
-}
-
 /** Normalize ON/OFF or YES/NO to YES/NO for API (callprogress, privileged). */
 function normalizeYesNo(val) {
   if (val == null || val === '') return 'NO'
@@ -91,7 +83,6 @@ function normalizeYesNo(val) {
   return 'NO'
 }
 
-const editDevicerec = ref('None')
 const editTransform = ref('')
 const editInboundTransform = ref('')
 const editPjsipOverlay = ref('')
@@ -126,7 +117,6 @@ async function fetchTrunk() {
     editPrivileged.value = normalizeYesNo(trunk.value?.privileged)
     editTechnology.value = trunk.value?.technology ?? 'SIP'
     editPjsipreg.value = normalizePjsipregForSelect(trunk.value?.pjsipreg)
-    editDevicerec.value = normalizeDevicerec(trunk.value?.devicerec)
     const rawTransform = (trunk.value?.transform ?? '').toString().trim()
     const isEgressPkey =
       trunk.value?.pkey === 'Egress' || trunk.value?.pkey === 'EgressFailover'
@@ -187,7 +177,6 @@ async function saveEdit(e) {
           callprogress: editCallprogress.value,
           callerid: editCallerid.value.trim() || undefined,
           inprefix: editInprefix.value.trim() || undefined,
-          devicerec: editDevicerec.value || 'None',
           transform: (() => {
             const t = editTransform.value.trim()
             if (t) return t
@@ -216,7 +205,6 @@ async function saveEdit(e) {
                 ? editPjsipreg.value.trim().toUpperCase()
                 : null
               : null,
-          devicerec: editDevicerec.value || 'None',
           transform: (() => {
             const t = editTransform.value.trim()
             if (t) return t
@@ -496,12 +484,6 @@ async function confirmAndDelete() {
             <template v-if="isManufacturedFleetEgress">
               <FormField id="edit-callerid" v-model="editCallerid" label="Caller ID" type="text" hide-help />
               <FormField id="edit-inprefix" v-model="editInprefix" label="In prefix" type="text" />
-              <FormSelect
-                id="edit-devicerec"
-                v-model="editDevicerec"
-                label="Device recording"
-                :options="devicerecOptions"
-              />
               <FormField id="edit-transform" v-model="editTransform" label="Outbound transform" type="text" />
             </template>
           </div>
@@ -512,12 +494,6 @@ async function confirmAndDelete() {
               <FormField id="edit-callerid" v-model="editCallerid" label="Caller ID" type="text" hide-help />
               <FormField id="edit-inprefix" v-model="editInprefix" label="In prefix" type="text" />
               <FormField id="edit-match" v-model="editMatch" label="Match" type="text" />
-              <FormSelect
-                id="edit-devicerec"
-                v-model="editDevicerec"
-                label="Device recording"
-                :options="devicerecOptions"
-              />
               <FormField id="edit-transform" v-model="editTransform" label="Outbound transform" type="text" />
               <FormField
                 id="edit-inbound_transform"

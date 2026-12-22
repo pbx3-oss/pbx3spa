@@ -12,7 +12,7 @@
 
 - Most CRUD panels use `<h2 class="detail-heading">` for sections.
 - **IVR** keystroke block uses `destinations-heading` (not `detail-heading`).
-- **Tenant** create/detail render Timers → Advanced → Call recording → Monitoring → Call control → LDAP from shared arrays in `@/constants/tenantAdvanced.js` (order is the array order there).
+- **Tenant** create/detail render Timers → Advanced → Call recording → Call control → LDAP from shared arrays in `@/constants/tenantAdvanced.js` (order is the array order there).
 - **Readonly identity** fields often use `FormReadonly` on edit and plain `FormField` disabled on some views — labels still listed below.
 
 ### Edit panels — at a glance (table)
@@ -33,7 +33,7 @@ Detail views only. Section names are headings **inside the form** (not the page 
 | IVR | `IvrDetailView.vue` | Identity → Settings → Keystroke options | Full | Identity |
 | Queue | `QueueDetailView.vue` | Identity → **Options** → Timing & limits → Advanced | Full | Identity |
 | Outbound route | `RouteDetailView.vue` | Identity → Settings → Dialplan → Paths (trunks) | Full | Settings |
-| Tenant | `TenantDetailView.vue` | Identity → Settings → Timers → Advanced → Call recording → Monitoring & hot desk → Call control → LDAP | Full | Identity (fixed rows); rest from `tenantAdvanced.js` |
+| Tenant | `TenantDetailView.vue` | Identity → Settings → Timers → Advanced → Call recording → Call control → LDAP | Full | Identity (fixed rows); rest from `tenantAdvanced.js` |
 | Trunk | `TrunkDetailView.vue` | Identity → Settings → Advanced | Full + Transport + Technology in Identity | (fixed default cluster in save) |
 
 **Create panels — at a glance (table)**
@@ -201,7 +201,7 @@ Detail views only. Section names are headings **inside the form** (not the page 
 ### `InboundRouteDetailView.vue`
 
 1. **Identity** — UID, KSUID, Number (DiD/CLiD), DiD Type, Name (`cname`), Description (optional)  
-2. **Settings** — Tenant, Always route, Route profile, Legacy open/closed, Alert info, MOH, SWOCLIP, DISA, DISA pass, In prefix, Tag, Device recording  
+2. **Settings** — Tenant, Always route, Route profile, Legacy open/closed, Alert info, MOH, SWOCLIP, DISA, DISA pass, In prefix, Tag  
 
 ---
 
@@ -270,9 +270,8 @@ Section **order** (create and detail match):
 3. **Timers** — driven by `TIMERS_FIELDS`  
 4. **Advanced** — `ADVANCED_FIELDS`  
 5. **Call recording** — `CALL_RECORDING_FIELDS`  
-6. **Monitoring & hot desk** — `MONITORING_FIELDS`  
-7. **Call control** — `CALL_CONTROL_FIELDS`  
-8. **LDAP** — `LDAP_FIELDS`  
+6. **Call control** — `CALL_CONTROL_FIELDS`  
+7. **LDAP** — `LDAP_FIELDS`  
 
 ### `TenantCreateView.vue` — fixed fields
 
@@ -290,8 +289,7 @@ See `src/constants/tenantAdvanced.js`:
 
 - **Timers:** Abstime, Ring delay, IVR key wait, IVR digit wait, Timer status (AUTO/CLOSED)  
 - **Advanced:** Country code, Emergency numbers, Language, Operator, Spy pass, Sysop, Sys pass, Use MOH custom, Vmail age, Voice instr  
-- **Call recording:** Call record 1, Rec age, Rec final dest, Rec file dlim, Rec grace, Rec limit (readonly), Rec max age, Rec max size, Rec used  
-- **Monitoring & hot desk:** Mix monitor, Monitor out path, Monitor stage path, Hot desk lease (seconds)  
+- **Call recording:** Call recording default, Rec age, Rec final dest, Rec file dlim, Rec grace, Rec limit (readonly), Rec max age, Rec max size, Rec used, S3 offload  
 - **Call control:** Allow hash transfer, CFWD progress, CFWD answer, Lterm, Play beep, Play busy, Play congested, Play transfer  
 - **LDAP:** LDAP base, LDAP host, LDAP OU, LDAP user, LDAP pass, LDAP TLS, LDAP anon bind  
 
@@ -310,7 +308,7 @@ See `src/constants/tenantAdvanced.js`:
 
 1. **Identity** — Name, Common name, UID, KSUID, Transport, Technology  
 2. **Settings** — Active?, SIP registration, Host, Username, Peername, Trunkname, Password, Call progress, Privileged  
-3. **Advanced** — Caller ID, In prefix, Match, Device recording, Transform  
+3. **Advanced** — Caller ID, In prefix, Match, Transform  
 
 ---
 

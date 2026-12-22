@@ -27,7 +27,8 @@ import {
   buildTimersPayload,
   parseNum,
   apiIntegerToYesNo,
-  API_INTEGER_FLAG_KEYS
+  API_INTEGER_FLAG_KEYS,
+  normalizeCallrecord1
 } from '@/constants/tenantAdvanced'
 import { refreshCommitStatusUi } from '@/utils/commitStatus'
 import { firstErrorMessage } from '@/utils/formErrors'
@@ -163,6 +164,7 @@ function syncEditFromTenant() {
     formAdvanced.usemohcustom = 'NO'
   }
   syncKeysToForm(CALL_RECORDING_KEYS, formCallRecording)
+  formCallRecording.callrecord_1 = normalizeCallrecord1(formCallRecording.callrecord_1)
   syncKeysToForm(CALL_CONTROL_KEYS, formCallControl)
   fetchMoh()
 }

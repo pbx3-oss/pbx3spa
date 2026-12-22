@@ -43,7 +43,6 @@ const destinations = ref(null)
 const destinationsLoading = ref(false)
 const editAlertinfo = ref('')
 const editCname = ref('')
-const editDevicerec = ref('None')
 const editMoh = ref('NO')
 const editSwoclip = ref('YES')
 const editInprefix = ref('')
@@ -85,16 +84,7 @@ const tenantOptionsForSelect = computed(() => {
   return list
 })
 
-const devicerecOptions = ['None', 'Inbound', 'default']
 const technologyOptions = ['DiD', 'CLiD', 'Class']
-
-function normalizeDevicerec(v) {
-  const s = (v ?? '').toString().trim()
-  if (!s || s === '-') return 'None'
-  if (s === 'OTR' || s === 'OTRR' || s === 'Outbound' || s === 'Both') return 'default'
-  if (devicerecOptions.includes(s)) return s
-  return 'None'
-}
 
 /** Normalize destinations API response (handles both { Queues: [] } and { queues: [] } shapes). */
 function toDestArrays(d) {
@@ -230,7 +220,6 @@ function syncEditFromRoute() {
   editEntryDest.value = r.entry_dest && String(r.entry_dest).trim() !== '' ? String(r.entry_dest) : 'None'
   editAlertinfo.value = r.alertinfo ?? ''
   editCname.value = r.cname ?? ''
-  editDevicerec.value = normalizeDevicerec(r.devicerec)
   editMoh.value = r.moh === 'YES' ? 'YES' : 'NO'
   editSwoclip.value = r.swoclip ?? 'YES'
   editInprefix.value = r.inprefix != null ? String(r.inprefix) : ''
@@ -304,7 +293,6 @@ async function saveEdit(e) {
         editEntryDest.value && editEntryDest.value !== 'None' ? editEntryDest.value : null,
       alertinfo: editAlertinfo.value.trim() || undefined,
       cname: editCname.value.trim() || undefined,
-      devicerec: editDevicerec.value || 'None',
       moh: editMoh.value,
       swoclip: editSwoclip.value,
       // #8c: clear any legacy DISA/CALLBACK on save (modes dropped / hidden).
@@ -545,12 +533,6 @@ const panelTitleTenantSuffix = computed(() => {
               step="1"
             />
             <FormField id="edit-tag" v-model="editTag" label="Tag (optional)" type="text" />
-            <FormSelect
-              id="edit-devicerec"
-              v-model="editDevicerec"
-              label="Device recording"
-              :options="devicerecOptions"
-            />
           </div>
 
           <div class="edit-actions">
