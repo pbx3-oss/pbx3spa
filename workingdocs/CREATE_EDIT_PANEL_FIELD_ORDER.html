@@ -61,7 +61,7 @@
 <ul>
 <li>Most CRUD panels use <code>&lt;h2 class=&quot;detail-heading&quot;&gt;</code> for sections.</li>
 <li><strong>IVR</strong> keystroke block uses <code>destinations-heading</code> (not <code>detail-heading</code>).</li>
-<li><strong>Tenant</strong> create/detail render Timers → Advanced → Call recording → Monitoring → Call control → LDAP from shared arrays in <code>@/constants/tenantAdvanced.js</code> (order is the array order there).</li>
+<li><strong>Tenant</strong> create/detail render Timers → Advanced → Call recording → Call control → LDAP from shared arrays in <code>@/constants/tenantAdvanced.js</code> (order is the array order there).</li>
 <li><strong>Readonly identity</strong> fields often use <code>FormReadonly</code> on edit and plain <code>FormField</code> disabled on some views — labels still listed below.</li>
 </ul>
 <h3>Edit panels — at a glance (table)</h3>
@@ -80,7 +80,7 @@
 <td>Agent</td>
 <td><code>AgentDetailView.vue</code></td>
 <td>Identity → Queues</td>
-<td>No LUID/KSUID</td>
+<td>LUID/KSUID not displayed</td>
 <td>Identity</td>
 </tr>
 <tr>
@@ -163,7 +163,7 @@
 <tr>
 <td>Tenant</td>
 <td><code>TenantDetailView.vue</code></td>
-<td>Identity → Settings → Timers → Advanced → Call recording → Monitoring &amp; hot desk → Call control → LDAP</td>
+<td>Identity → Settings → Timers → Advanced → Call recording → Call control → LDAP</td>
 <td>Full</td>
 <td>Identity (fixed rows); rest from <code>tenantAdvanced.js</code></td>
 </tr>
@@ -389,8 +389,8 @@
 </ol>
 <h3><code>InboundRouteDetailView.vue</code></h3>
 <ol>
-<li><strong>Identity</strong> — Number (DiD/CLiD), DiD/CLiD (ro), UID, KSUID, Description (optional)  </li>
-<li><strong>Settings</strong> — Tenant, Active?, Open route, Closed route, Alert info (optional), MOH, SWOCLIP, DISA, DISA pass (optional), In prefix (optional), Tag (optional), CNAME, Device recording</li>
+<li><strong>Identity</strong> — UID, KSUID, Number (DiD/CLiD), DiD Type, Name (<code>cname</code>), Description (optional)  </li>
+<li><strong>Settings</strong> — Tenant, Always route, Route profile, Legacy open/closed, Alert info, MOH, SWOCLIP, DISA, DISA pass, In prefix, Tag</li>
 </ol>
 <hr>
 <h2>IVRs</h2>
@@ -449,7 +449,6 @@
 <li><strong>Timers</strong> — driven by <code>TIMERS_FIELDS</code>  </li>
 <li><strong>Advanced</strong> — <code>ADVANCED_FIELDS</code>  </li>
 <li><strong>Call recording</strong> — <code>CALL_RECORDING_FIELDS</code>  </li>
-<li><strong>Monitoring &amp; hot desk</strong> — <code>MONITORING_FIELDS</code>  </li>
 <li><strong>Call control</strong> — <code>CALL_CONTROL_FIELDS</code>  </li>
 <li><strong>LDAP</strong> — <code>LDAP_FIELDS</code></li>
 </ol>
@@ -468,8 +467,7 @@
 <ul>
 <li><strong>Timers:</strong> Abstime, Ring delay, IVR key wait, IVR digit wait, Timer status (AUTO/CLOSED)  </li>
 <li><strong>Advanced:</strong> Country code, Emergency numbers, Language, Operator, Spy pass, Sysop, Sys pass, Use MOH custom, Vmail age, Voice instr  </li>
-<li><strong>Call recording:</strong> Call record 1, Rec age, Rec final dest, Rec file dlim, Rec grace, Rec limit (readonly), Rec max age, Rec max size, Rec used  </li>
-<li><strong>Monitoring &amp; hot desk:</strong> Mix monitor, Monitor out path, Monitor stage path, Hot desk lease (seconds)  </li>
+<li><strong>Call recording:</strong> Call recording default, Rec age, Rec final dest, Rec file dlim, Rec grace, Rec limit (readonly), Rec max age, Rec max size, Rec used, S3 offload  </li>
 <li><strong>Call control:</strong> Allow hash transfer, CFWD progress, CFWD answer, Lterm, Play beep, Play busy, Play congested, Play transfer  </li>
 <li><strong>LDAP:</strong> LDAP base, LDAP host, LDAP OU, LDAP user, LDAP pass, LDAP TLS, LDAP anon bind</li>
 </ul>
@@ -485,8 +483,8 @@
 <h3><code>TrunkDetailView.vue</code></h3>
 <ol>
 <li><strong>Identity</strong> — Name, Common name, UID, KSUID, Transport, Technology  </li>
-<li><strong>Settings</strong> — Active?, SIP registration, Host, Username, Peername, Trunkname, Password, MOH, Call progress, SWOCLIP  </li>
-<li><strong>Advanced</strong> — Alert info, Caller ID, In prefix, Match, Tag, Callback, Privileged, IAX reg, Device recording, DISA, DISA pass, Transform</li>
+<li><strong>Settings</strong> — Active?, SIP registration, Host, Username, Peername, Trunkname, Password, Call progress, Privileged  </li>
+<li><strong>Advanced</strong> — Caller ID, In prefix, Match, Transform</li>
 </ol>
 <hr>
 <h2>Edit (detail) panels — structural patterns</h2>

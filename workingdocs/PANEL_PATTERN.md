@@ -301,7 +301,7 @@ When the API or schema defines a **fixed set of allowed values** (e.g. validatio
 | TrunkCreateView | trunk type, transport | 4 | 4 options, long labels |
 | QueueCreateView / QueueDetailView | devicerec | 5 | 5 options |
 | QueueCreateView / QueueDetailView | strategy | 6 | 6+ options |
-| TrunkDetailView / InboundRouteDetailView | devicerec | 6 | 6 options |
+| TrunkDetailView / InboundRouteDetailView | *(devicerec hidden — unread at runtime; 0z)* | — | — |
 | All | Tenant, Path 1–4, destinations, etc. | variable | Dynamic list — not fixed choice |
 
 **YES/NO (FormToggle, not pills):** Use FormToggle for two-value booleans (e.g. active, celltwin, listenforext, moh).
@@ -310,7 +310,7 @@ When the API or schema defines a **fixed set of allowed values** (e.g. validatio
 
 **Always use a dropdown (FormSelect), never a text field.** Options must match the API validation for that resource. Use a **normalize** helper when loading: map unknown or empty API values to the first option (e.g. `'None'`) so the dropdown always shows a valid selection. On save, send the selected value (or `'None'` when empty). Do not use a single option like `"Inbound.Outbound"` with a period—if the API expects two choices, use two options: `Inbound` and `Outbound`.
 
-**Option set per resource:** Check the backend controller’s validation for the resource (Extension, Trunk, Queue, Inbound Route, etc.). Option lists can differ (e.g. Queue may include `default`; others include `Outbound`, `Both`).
+**Option set per resource:** Check the backend controller’s validation for the resource (Extension, Queue). Trunk and inbound-route `devicerec` are hidden (unread at runtime; **0z**). Option lists can differ (e.g. Queue may include `default`; extensions include `Outbound`, `Both`).
 
 **Extension only — OTR/OTRR removed:** For Extension panels, do **not** include `OTR` or `OTRR` in the devicerec options. Allowed values are `default`, `None`, `Inbound`, `Outbound`, `Both`. When **loading** an extension, if the API returns `OTR` or `OTRR` for devicerec, **normalize to `'Both'`** so the form displays and saves a valid option; on save the stored value will be `Both`.
 

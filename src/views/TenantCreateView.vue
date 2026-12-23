@@ -11,18 +11,15 @@ import {
   ADVANCED_FIELDS,
   CALL_CONTROL_FIELDS,
   CALL_RECORDING_FIELDS,
-  MONITORING_FIELDS,
   TIMERS_FIELDS,
   CLUSTER_CREATE_DEFAULTS,
   buildAdvancedPayload,
   buildCallControlPayload,
   buildCallRecordingPayload,
-  buildMonitoringPayload,
   buildTimersPayload,
   buildInitialFormAdvanced,
   buildInitialFormCallControl,
   buildInitialFormCallRecording,
-  buildInitialFormMonitoring,
   buildInitialFormTimers,
   parseNum
 } from '@/constants/tenantAdvanced'
@@ -74,7 +71,6 @@ const formAdvanced = reactive(buildInitialFormAdvanced())
 const formTimers = reactive(buildInitialFormTimers())
 const formCallRecording = reactive(buildInitialFormCallRecording())
 const formCallControl = reactive(buildInitialFormCallControl())
-const formMonitoring = reactive(buildInitialFormMonitoring())
 
 function resetForm() {
   pkey.value = ''
@@ -90,7 +86,6 @@ function resetForm() {
   Object.assign(formTimers, buildInitialFormTimers())
   Object.assign(formCallRecording, buildInitialFormCallRecording())
   Object.assign(formCallControl, buildInitialFormCallControl())
-  Object.assign(formMonitoring, buildInitialFormMonitoring())
   pkeyValidation.reset()
   extLenValidation.reset()
   error.value = ''
@@ -131,7 +126,6 @@ async function onSubmit(e) {
       ...buildTimersPayload(formTimers),
       ...buildAdvancedPayload(formAdvanced),
       ...buildCallRecordingPayload(formCallRecording),
-      ...buildMonitoringPayload(formMonitoring),
       ...buildCallControlPayload(formCallControl)
     }
     const cleaned = Object.fromEntries(
@@ -507,30 +501,6 @@ onMounted(async () => {
             v-else
             :id="`rec-${f.key}`"
             v-model="formCallRecording[f.key]"
-            :label="f.label"
-            :help-pkey="f.helpPkey ?? f.key"
-            type="text"
-            :placeholder="f.placeholder || ''"
-          />
-        </template>
-      </div>
-
-      <h2 class="detail-heading">Monitoring &amp; hot desk</h2>
-      <div class="form-fields">
-        <template v-for="f in MONITORING_FIELDS" :key="f.key">
-          <FormField
-            v-if="f.type === 'number'"
-            :id="`mon-${f.key}`"
-            v-model="formMonitoring[f.key]"
-            :label="f.label"
-            :help-pkey="f.helpPkey ?? f.key"
-            type="number"
-            :placeholder="f.placeholder || 'number'"
-          />
-          <FormField
-            v-else
-            :id="`mon-${f.key}`"
-            v-model="formMonitoring[f.key]"
             :label="f.label"
             :help-pkey="f.helpPkey ?? f.key"
             type="text"

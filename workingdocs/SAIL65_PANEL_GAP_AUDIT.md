@@ -92,7 +92,7 @@ Highest priority: these exist in `pbx3` SQLite **and** are actively referenced a
 | `globals` | `vcl` | Referenced in `installer.sh` only. | Deliberate |
 | `globals` | `voipmax` | Intentionally hidden; replaced by `maxin`/`maxout` (`CALL_CONCURRENCY_LIMITS_REQUIREMENTS.md`). | Deliberate (locked) |
 | `globals` | `fqdn` | Read-only in `SysglobalsEditView` (was editable in `sarknetwork`). | Deliberate (install-time identity) |
-| `cluster` | `monitor_out`, `monitor_stage`, `leasedhdtime` | **Create vs Detail mismatch:** `MONITORING_FIELDS` is rendered on `TenantCreateView`, omitted from `TenantDetailView`. Currently unused in runtime. | Deferred — **0z** (review & rationalise call recording/monitoring; MixMonitor-only; also `trunks.devicerec` / `inroutes.devicerec`; SIPp recording-pathway note). |
+| `cluster` | `monitor_out`, `monitor_stage`, `leasedhdtime` | Unused Monitor-path / hot-desk lease columns. Hidden from Tenant Create (Detail already omitted them). MixMonitor writes `/var/spool/asterisk/monitor/{tenant}/`. | Deliberate — **0z** (2026-12-22) |
 | `cluster` | `chanmax`, `voip_max` | Intentionally hidden; replaced by `maxin`/`maxout`. | Deliberate (locked) |
 | `cluster` | `include` | Replaced by `dialalias` / Site Groups. | Deliberate (locked) |
 | `cluster` | `pickupgroup` | Replaced by `ipphone.named_call_group` / `named_pickup_group`. | Deliberate (locked) |
@@ -189,9 +189,10 @@ Reported for completeness so nothing accidentally dropped is missed.
 
 | Field | `sail65` options | `pbx3spa` options / behavior | Verdict |
 |---|---|---|---|
-| `cluster.callrecord_1` | `None`, `OTR`, `OTRR`, `In`, `Out`, `Both` | `None`, `In`, `Out`, `Both` (`OTR`/`OTRR` removed) | Deliberate (`OTR`/`OTRR` gone; `None`/`In`/`Out`/`Both` only) |
-| `devicerec` (Extension / Trunk) | Includes `OTR`, `OTRR` | Coerces `OTR`/`OTRR` → `Both` | Deliberate (`OTR`/`OTRR` gone) |
-| `devicerec` (Queue / Inbound Route) | Includes `OTR`, `OTRR` | Coerces `OTR`/`OTRR` → `default` | Deliberate (`OTR`/`OTRR` gone) |
+| `cluster.callrecord_1` | `None`, `OTR`, `OTRR`, `In`, `Out`, `Both` | `None`, `Inbound`, `Outbound`, `Both` (`OTR`/`OTRR` removed; legacy `In`/`Out` normalised on load/save) | Deliberate — **0z** (2026-12-22) |
+| `devicerec` (Extension) | Includes `OTR`, `OTRR` | Coerces `OTR`/`OTRR` → `Both` | Deliberate (`OTR`/`OTRR` gone) |
+| `devicerec` (Queue) | Includes `OTR`, `OTRR` | Coerces `OTR`/`OTRR` → `default` | Deliberate (`OTR`/`OTRR` gone) |
+| `devicerec` (Trunk / Inbound Route) | Includes `OTR`, `OTRR` | Hidden — CAGI/GenAst do not read these columns | Deliberate — **0z** (2026-12-22) |
 | `cluster.play_busy`, `cluster.play_congested` | 3-way: `YES`, `NO`, `SIGNAL` | Binary: `YES`, `NO` (`1` / `0`) | Deliberate (`SIGNAL` is not supported in `pbx3cagi`). Help `SIGNAL` sentence stripped 2026-12-20 (`sqlite_message.sql` + `sqlite_update_0y_pass2_help.sql`). |
 
 ---
