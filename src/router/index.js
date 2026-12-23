@@ -82,6 +82,7 @@ import ProvisionStreamDetailView from '../views/ProvisionStreamDetailView.vue'
 import SupportLineTestView from '../views/SupportLineTestView.vue'
 import SysglobalsEditView from '../views/SysglobalsEditView.vue'
 import FirewallView from '../views/FirewallView.vue'
+import Fail2banView from '../views/Fail2banView.vue'
 import BackupView from '../views/BackupView.vue'
 import SnapshotsView from '../views/SnapshotsView.vue'
 import CertificatesView from '../views/CertificatesView.vue'
@@ -241,6 +242,7 @@ const router = createRouter({
         { path: 'users/:id', name: 'user-edit', component: UserEditView },
         { path: 'sysglobals', name: 'sysglobals', component: SysglobalsEditView },
         { path: 'firewall', name: 'firewall', component: FirewallView },
+        { path: 'fail2ban', name: 'fail2ban', component: Fail2banView },
         { path: 'certificates', name: 'certificates', component: CertificatesView },
         { path: 'ip-settings', name: 'ip-settings', component: NetworkView },
         { path: 'backup', name: 'backup', component: BackupView },
@@ -357,6 +359,7 @@ router.beforeEach(async (to, from) => {
     '/certificates',
     '/customapps',
     '/firewall',
+    '/fail2ban',
     '/help-messages',
     '/sysglobals',
     '/logs',
