@@ -205,7 +205,7 @@ Reported for completeness so nothing accidentally dropped is missed.
 |---|---|---|---|
 | `sarkmcast` | Multicast paging | `page` table still exists; no UI or API route | Deferred (with §2 `page`) |
 | `sarkldap` | Directory CRUD | Parked | Deferred (`LDAP_TENANT_PANEL_PARKED.md`) |
-| `sarkfail2ban` | Instance Fail2Ban status / unban / whitelist / mail toggle | Not in instance SPA *(SBC admin has its own)* | Deferred — product TODO **0aa**: needed on singletons; also on a fleet member that accepts traffic from elsewhere. Do not replace SBC admin Fail2ban. |
+| `sarkfail2ban` | Instance Fail2Ban status / unban / whitelist / mail toggle | **0aa** System → Fail2ban (status, unban, whitelist, Asterisk jail enable). Mail toggle not in this slice. SBC admin Fail2ban unchanged. | Deferred no longer — **0aa** on feature branches; px1 solo panel look OK 2026-12-23. |
 | `sarkfqdnwlist` | Dynamic FQDN whitelist (`pbx3_inline_fqdn`) | No UI | Deliberate (UFW retired STRING / `fqdninspect`; **F2**) |
 | `sarkipblacklist` | IP blacklist | No UI *(distinct from `clid_block` / `ClidBlocks*`)* | Deliberate (Shorewall blacklist dropped; CLID blocks are a separate panel; host bans go through Fail2ban **0aa**) |
 | `sarkpcap` | SIP PCAP log viewer / filter | Partial: arm/disarm, list/download, and archive in `LogsListView` | Deliberate — keep the Logs list for test review. Interactive viewer is out of v1. |

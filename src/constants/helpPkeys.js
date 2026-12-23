@@ -30,6 +30,12 @@ export const FIREWALL_FIELD_HELP = {
 /** Firewall allow-rules table — one ? on section heading, not per cell. */
 export const FIREWALL_ALLOW_RULES_HELP = 'firewall_allow_rules'
 
+/** Instance Fail2ban — Asterisk jail enable (TODO 0aa). */
+export const FAIL2BAN_ASTERISK_JAIL_HELP = 'fail2ban_asterisk_jail'
+
+/** Instance Fail2ban — ignoreip extras (TODO 0aa). */
+export const FAIL2BAN_WHITELIST_HELP = 'fail2ban_whitelist'
+
 /** IVR create/edit — Keystroke options matrix (one ? on section heading, not per cell). */
 export const IVR_KEYSTROKE_OPTIONS_HELP = 'ivr_keystroke_options'
 
