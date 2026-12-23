@@ -1,7 +1,7 @@
 # sail65 → pbx3spa Panel & Variable Gap Audit
 
 **Date:** 2026-12-18  
-**Status:** Pass 1 triaged (2026-12-18); remaining Erroneous fixes implemented (2026-12-19). **Pass 2 (§2–§6) triaged 2026-12-20.** Pass 2 Erroneous fixes implemented 2026-12-20, including `cluster.countrycode` → `indications.conf` on Commit. `sarkfail2ban` pulled out as product TODO **0aa** (2026-12-19). Network Static IPv4 host apply + header Commit implemented 2026-12-21 (product **0x**). Queue `greetnum` relabelled **Pre-queue greeting** with sail65 `preannounce` help (2026-12-22). Queue `strategy` relabelled **Queue Strategy** with help key `queuestrategy` (2026-12-22).  
+**Status:** Pass 1 triaged (2026-12-18); remaining Erroneous fixes implemented (2026-12-19). **Pass 2 (§2–§6) triaged 2026-12-20.** Pass 2 Erroneous fixes implemented 2026-12-20, including `cluster.countrycode` → `indications.conf` on Commit. `sarkfail2ban` pulled out as product TODO **0aa** (2026-12-19). Network Static IPv4 host apply + header Commit implemented 2026-12-21 (product **0x**). Queue `greetnum` relabelled **Pre-queue greeting** with sail65 `preannounce` help (2026-12-22). Queue `strategy` relabelled **Queue Strategy** with help key `queuestrategy` (2026-12-22). **0aa** System → Fail2ban shipped 2026-12-23.  
 **Companion doc:** `LEGACY_PBX_PANEL_BACKLOG.md` · **Roadmap item:** `pbx3/workingdocs/TODO.md` **#0y**
 
 ## Scope & sources compared
@@ -48,7 +48,7 @@ These are mostly Create-time ergonomics, operational directives, list-column omi
 - **Extensions (actions & Create extras)** — `vdelete`, `vreset`, `notify`, `sync`, `rlse`, `xref`, bulk create (`blksize`, `macblock`), `adopt`, `vxtdevice`, `Custom`, and `extalert`/`sndcreds` on Create.
 - **Custom Apps** (`CustomAppDetailView`) — `xref` only.
 - **Class of Service** (`ClassOfServiceDetailView` / `ClassOfServiceCreateView`) — `defaultopen`/`defaultclosed` are intentionally replaced by `CosProfile*`; low-priority cleanup of unused Vue refs and API allowlist only.
-- **Unported / parked panels (§6)** — `sarkmcast` (`page` table still exists in DB), `sarkldap` (plus parked `LDAP_FIELDS` on Tenant), `sarkfail2ban` (**0aa** — singleton need; fleet if the home accepts traffic from elsewhere), `sarkfqdnwlist`, `sarkipblacklist`, `sarkpcap`, `sarkshell`, `sarkfreset`, `sarkwallboard`.
+- **Unported / parked panels (§6)** — `sarkmcast` (`page` table still exists in DB), `sarkldap` (plus parked `LDAP_FIELDS` on Tenant), ~~`sarkfail2ban`~~ (**0aa** shipped 2026-12-23), `sarkfqdnwlist`, `sarkipblacklist`, `sarkpcap`, `sarkshell`, `sarkfreset`, `sarkwallboard`.
 - **Sanity-check last (§2 unused, §3 removed, §6 retired)** — confirms nothing was dropped accidentally; no urgent UI work expected.
 
 ---
@@ -205,7 +205,7 @@ Reported for completeness so nothing accidentally dropped is missed.
 |---|---|---|---|
 | `sarkmcast` | Multicast paging | `page` table still exists; no UI or API route | Deferred (with §2 `page`) |
 | `sarkldap` | Directory CRUD | Parked | Deferred (`LDAP_TENANT_PANEL_PARKED.md`) |
-| `sarkfail2ban` | Instance Fail2Ban status / unban / whitelist / mail toggle | **0aa** System → Fail2ban (status, unban, whitelist, Asterisk jail enable). Mail toggle not in this slice. SBC admin Fail2ban unchanged. | Deferred no longer — **0aa** on feature branches; px1 solo panel look OK 2026-12-23. |
+| `sarkfail2ban` | Instance Fail2Ban status / unban / whitelist / mail toggle | **0aa** System → Fail2ban (status, unban, whitelist, Asterisk jail enable). Mail toggle not in this slice. SBC admin Fail2ban unchanged. | Shipped **0aa** on `main` 2026-12-23; px1 solo panel look OK. |
 | `sarkfqdnwlist` | Dynamic FQDN whitelist (`pbx3_inline_fqdn`) | No UI | Deliberate (UFW retired STRING / `fqdninspect`; **F2**) |
 | `sarkipblacklist` | IP blacklist | No UI *(distinct from `clid_block` / `ClidBlocks*`)* | Deliberate (Shorewall blacklist dropped; CLID blocks are a separate panel; host bans go through Fail2ban **0aa**) |
 | `sarkpcap` | SIP PCAP log viewer / filter | Partial: arm/disarm, list/download, and archive in `LogsListView` | Deliberate — keep the Logs list for test review. Interactive viewer is out of v1. |
