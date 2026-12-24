@@ -33,6 +33,8 @@ const cluster = ref('default')
 const mode = ref('closed')
 const priority = ref(0)
 const dayofweek = ref('*')
+const month = ref('*')
+const datemonth = ref('*')
 const allday = ref('NO')
 const startTime = ref('09:00')
 const endTime = ref('17:00')
@@ -79,6 +81,26 @@ const tenantPkeyToShortuid = computed(() => {
   }
   return map
 })
+
+const monthOptions = [
+  { value: '*', label: 'Any month' },
+  { value: 'jan', label: 'January' },
+  { value: 'feb', label: 'February' },
+  { value: 'mar', label: 'March' },
+  { value: 'apr', label: 'April' },
+  { value: 'may', label: 'May' },
+  { value: 'jun', label: 'June' },
+  { value: 'jul', label: 'July' },
+  { value: 'aug', label: 'August' },
+  { value: 'sep', label: 'September' },
+  { value: 'oct', label: 'October' },
+  { value: 'nov', label: 'November' },
+  { value: 'dec', label: 'December' }
+]
+const dateOfMonthOptions = [
+  { value: '*', label: 'Any date' },
+  ...Array.from({ length: 31 }, (_, i) => ({ value: String(i + 1), label: String(i + 1) }))
+]
 
 const dayOfWeekOptionsForSelect = computed(() => {
   const cur = normalizeDayOfWeek(dayofweek.value)
@@ -261,6 +283,8 @@ async function onSubmit(e) {
       description: description.value.trim() || null,
       cluster: cluster.value.trim(),
       dayofweek: normalizeDayOfWeek(dayofweek.value),
+      month: month.value || '*',
+      datemonth: datemonth.value || '*',
       timespan: buildTimespan(),
       mode: mode.value,
       priority: Number(priority.value)
@@ -358,6 +382,20 @@ async function onSubmit(e) {
           label="Day of week"
           help-pkey="dayofweek"
           :options="dayOfWeekOptionsForSelect"
+        />
+        <FormSelect
+          id="month"
+          v-model="month"
+          label="Month"
+          help-pkey="month"
+          :options="monthOptions"
+        />
+        <FormSelect
+          id="datemonth"
+          v-model="datemonth"
+          label="Date"
+          help-pkey="datemonth"
+          :options="dateOfMonthOptions"
         />
         <FormToggle
           id="allday"

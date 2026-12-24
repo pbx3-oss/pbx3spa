@@ -30,6 +30,8 @@ const cluster = ref('default')
 const desc = ref('')
 const description = ref('')
 const macaddr = ref('')
+const blksize = ref('1')
+const macblock = ref('')
 const active = ref('YES')
 const dvrvmail = ref('')
 const transport = ref('udp')
@@ -154,6 +156,8 @@ function resetForm() {
   desc.value = ''
   description.value = ''
   macaddr.value = ''
+  blksize.value = '1'
+  macblock.value = ''
   active.value = 'YES'
   dvrvmail.value = ''
   transport.value = 'udp'
@@ -262,8 +266,18 @@ async function onSubmit(e) {
     if (desc.value.trim()) body.desc = desc.value.trim()
     if (description.value.trim()) body.description = description.value.trim()
     if (dvrvmail.value.trim()) body.dvrvmail = dvrvmail.value.trim()
-    if (extensionType.value === 'SIP' && macaddr.value.trim()) {
+    const macList = macblock.value.trim()
+    const qty = parseInt(String(blksize.value || '1'), 10)
+    const bulk = (Number.isFinite(qty) && qty > 1) || macList !== ''
+    if (extensionType.value === 'SIP' && !bulk && macaddr.value.trim()) {
       body.macaddr = macaddr.value.trim().replace(/[^0-9a-fA-F]/g, '')
+    }
+    if (bulk) {
+      if (extensionType.value === 'SIP' && macList) {
+        body.macblock = macList
+      } else {
+        body.blksize = Number.isFinite(qty) && qty > 0 ? qty : 1
+      }
     }
     if (showProvisionwith.value) {
       body.provisionwith = provisionwith.value === 'FQDN' ? 'FQDN' : 'IP'
@@ -278,8 +292,14 @@ async function onSubmit(e) {
     body.named_call_group = namedCallGroup.value.trim() || 'ALL'
     body.named_pickup_group = namedPickupGroup.value.trim() || 'ALL'
     if (cosProfile.value.trim()) body.cos_profile = cosProfile.value.trim()
-    await getApiClient().post('extensions', body)
-    toast.show(`Extension ${pkey.value.trim()} created`)
+    if (bulk) {
+      const res = await getApiClient().post('extensions/bulk', body)
+      const n = res?.count ?? res?.created?.length ?? body.blksize
+      toast.show(`${n} extensions created`)
+    } else {
+      await getApiClient().post('extensions', body)
+      toast.show(`Extension ${pkey.value.trim()} created`)
+    }
     refreshCommitStatusUi()
     beginHydrate()
     resetForm()
@@ -389,12 +409,30 @@ function onKeydown(e) {
           :options="['SIP', 'WebRTC']"
         />
         <FormField
-          v-if="extensionType === 'SIP'"
+          id="blksize"
+          v-model="blksize"
+          label="Quantity"
+          help-pkey="blksize"
+          type="number"
+          min="1"
+          max="64"
+        />
+        <FormField
+          v-if="extensionType === 'SIP' && Number(blksize) <= 1 && !macblock.trim()"
           id="macaddr"
           v-model="macaddr"
           label="MAC address (optional)"
           type="text"
           placeholder="e.g. 001122334455 (12 hex digits)"
+        />
+        <FormField
+          v-if="extensionType === 'SIP'"
+          id="macblock"
+          v-model="macblock"
+          label="MAC list for bulk create (optional)"
+          help-pkey="macblock"
+          type="text"
+          placeholder="Whitespace-separated 12-digit MACs"
         />
         <FormSegmentedPill
           v-if="showProvisionwith"

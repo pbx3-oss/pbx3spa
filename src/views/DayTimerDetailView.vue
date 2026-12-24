@@ -36,6 +36,8 @@ const allday = ref('YES')
 const editActive = ref('YES')
 const editCluster = ref('default')
 const editDayofweek = ref('*')
+const editMonth = ref('*')
+const editDatemonth = ref('*')
 const editDescription = ref('')
 const editMode = ref('closed')
 const editPriority = ref(0)
@@ -83,6 +85,26 @@ const dayOfWeekOptions = [
   { value: 'fri', label: 'fri' },
   { value: 'sat', label: 'sat' },
   { value: 'sun', label: 'sun' }
+]
+
+const monthOptions = [
+  { value: '*', label: 'Any month' },
+  { value: 'jan', label: 'January' },
+  { value: 'feb', label: 'February' },
+  { value: 'mar', label: 'March' },
+  { value: 'apr', label: 'April' },
+  { value: 'may', label: 'May' },
+  { value: 'jun', label: 'June' },
+  { value: 'jul', label: 'July' },
+  { value: 'aug', label: 'August' },
+  { value: 'sep', label: 'September' },
+  { value: 'oct', label: 'October' },
+  { value: 'nov', label: 'November' },
+  { value: 'dec', label: 'December' }
+]
+const dateOfMonthOptions = [
+  { value: '*', label: 'Any date' },
+  ...Array.from({ length: 31 }, (_, i) => ({ value: String(i + 1), label: String(i + 1) }))
 ]
 
 const dayOfWeekOptionsForSelect = computed(() => {
@@ -203,6 +225,8 @@ async function fetchDaytimer() {
     const clusterRaw = d?.cluster ?? 'default'
     editCluster.value = tenantShortuidToPkey.value[clusterRaw] ?? clusterRaw
     editDayofweek.value = normalizeDayOfWeek(d?.dayofweek ?? '*')
+    editMonth.value = (d?.month ?? '*').toString().toLowerCase() || '*'
+    editDatemonth.value = (d?.datemonth ?? '*').toString() || '*'
     editDescription.value = d?.description ?? ''
     editMode.value = (d?.mode || 'closed').toLowerCase()
     editPriority.value = d?.priority != null ? Number(d.priority) : 0
@@ -294,6 +318,8 @@ async function saveEdit(e) {
     const body = {
       cluster: editCluster.value.trim(),
       dayofweek: normalizeDayOfWeek(editDayofweek.value),
+      month: editMonth.value || '*',
+      datemonth: editDatemonth.value || '*',
       description: editDescription.value.trim() || null,
       timespan: buildTimespan(),
       mode: editMode.value,
@@ -464,6 +490,20 @@ const panelTitleTenantSuffix = computed(() => {
               v-model="editDayofweek"
               label="Day of week"
               :options="dayOfWeekOptionsForSelect"
+            />
+            <FormSelect
+              id="edit-month"
+              v-model="editMonth"
+              label="Month"
+              help-pkey="month"
+              :options="monthOptions"
+            />
+            <FormSelect
+              id="edit-datemonth"
+              v-model="editDatemonth"
+              label="Date"
+              help-pkey="datemonth"
+              :options="dateOfMonthOptions"
             />
             <FormToggle
               id="edit-allday"
