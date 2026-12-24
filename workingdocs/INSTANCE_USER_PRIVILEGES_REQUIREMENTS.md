@@ -1,6 +1,6 @@
 # Instance user privileges (requirements)
 
-**Status:** **P1–P4 done** (2026-07-22) — API route split + cluster scope + SPA nav/guards/password/create-user; **P4** portable users travel as `portable_users.json` in tenant export/import (`PortableUserMobility`). **Mini-project (2026-12-23):** users, authorization, and privileges are **out of sail65 / 0y harmonization**. Remaining identity work lives here, not in the panel-gap audit. **Nav matrix refresh (2026-12-24):** post-July panels assigned to the slim `admin` / `tenant` / `recordings` gates; **Provision streams** = `tenant` (Customer CRUD); **`admin` is a superset** and can modify those Customer streams for any tenant; tenant **Extensions** keep provision / reboot / sync controls.
+**Status:** **P1–P4 done** (2026-07-22) — API route split + cluster scope + SPA nav/guards/password/create-user; **P4** portable users travel as `portable_users.json` in tenant export/import (`PortableUserMobility`). **Mini-project (2026-12-23):** users, authorization, and privileges are **out of sail65 / 0y harmonization**. Remaining identity work lives here, not in the panel-gap audit. **Nav matrix refresh (2026-12-24):** post-July panels assigned to the slim `admin` / `tenant` / `recordings` gates; **Provision streams** = `tenant` (Customer CRUD); **`admin` is a superset** and can modify those Customer streams for any tenant; tenant **Extensions** keep provision / reboot / sync controls. **Desk link (2026-12-24):** optional, one-to-one, FK **`ipphone.id`**; first consumer is **desk-user self-service**.
 **Plane:** Instance Sanctum (`pbx3api` + `pbx3spa`) — **not** Gatekeeper `fleet_*` (Rule 10).  
 **Related:** **`ADMIN_PANELS_AND_PERMISSIONS.md`** (pattern); **`PERMISSIONS_MINIMAL_DEPLOY_PLAN.md`** (Phase 0 done); **`AUTH_PATTERNS.md`**; **`TRUNK_ROUTE_MULTITENANCY.md`** (pipes vs policy); tenant mobility / `TenantMobilityService` + `PortableUserMobility`; **`FLEET_AUTH_COOKIE_SSO.md`** (fleet abilities separate).  
 **Ship rule:** **pbx3api + pbx3spa together** (SPA Phase F is this track — do not implement SPA alone).
@@ -49,10 +49,11 @@ Identity (Sanctum user + token abilities + allowed_clusters)
 | `admin` | Full instance: all tenants, Trunks, Routes, Tenants list, System, Users manage, Asterisk Start/Stop | **No** — instance-local |
 | `tenant` | Tenant ops in `allowed_clusters` (nav matrix below); **includes Commit**; **no** Trunks/Routes/System/Devices; **no** recordings listen/download | **Yes** — customer identity |
 | `recordings` | Listen / download recordings within allowed clusters (additive; usually with `tenant`) | **Yes** — with that user |
+| `desk` | My desk self-service for the linked extension only (locked 2026-12-24). No tenant operator panels | **Yes** — with that user |
 
 **Headroom:** Open ability list on user/token. Add skills only when needed. Optional named “roles” later = presets over the same matrix — **not** a second authority ladder.
 
-**Implication:** `admin` is a superset. Do **not** invent a fourth “tenant_admin” persona for first-out.
+**Implication:** `admin` is a superset of operator panels. Do **not** invent a “tenant_admin” persona. **`desk`** is personal self-service, not an operator rung.
 
 ---
 
@@ -136,7 +137,7 @@ SPA: normalize input (`abc789` or `abc789.example.com`) → match row → join `
 
 ## Tenant nav surface (first-out)
 
-Ability model stays slim RBAC + cluster scope: `admin` | `tenant` | `recordings`. No per-panel checkbox matrix. `admin` is a superset of every tenant panel.
+Ability model stays slim RBAC + cluster scope: `admin` | `tenant` | `recordings` | `desk`. No per-panel checkbox matrix. `admin` is a superset of every tenant panel. `desk` sees **My desk** only.
 
 Tenant users see **only**:
 
@@ -160,7 +161,7 @@ Tenant users see **only**:
 
 **Access ≠ ownership:** Route **rows** may still live in tenant mini-DB for export; non-admins have **no** Routes UI/API.
 
-**Recordings-only:** `recordings` stays additive, usually with `tenant`. First-out SPA still requires `admin` or `tenant` before panel routes.
+**Recordings-only:** `recordings` stays additive, usually with `tenant`. SPA panel routes allow `admin`, `tenant`, or `desk` (2026-12-24).
 
 ---
 
@@ -180,9 +181,9 @@ Customers define dial policy for **their** users (bar prefixes/ranges, etc.) via
 
 | Resource | Tenant key | Rule |
 |----------|------------|------|
-| **CDR** | `accountcode` (= cluster; cagi) | Under `tenant`; API **forces** accountcode ∈ `allowed_clusters` |
+| **CDR** | `accountcode` (= cluster; cagi) | Under `tenant`; API **forces** accountcode ∈ `allowed_clusters`. **`desk` (2026-12-24):** own-desk CDR only — calls involving the linked extension |
 | **Queues / Agents / IVRs / …** | `cluster` | Filter + 403 |
-| **Recordings** | Tenant path / metadata | Only with `recordings`; **API scope** required |
+| **Recordings** | Tenant path / metadata | Tenant list only with `recordings`; **API scope** required. **`desk` (2026-12-24):** own-desk listen/play where recording `extension` matches the linked desk; no desk delete; does **not** require `recordings` |
 
 ---
 
@@ -191,7 +192,7 @@ Customers define dial policy for **their** users (bar prefixes/ranges, etc.) via
 | Action | Who |
 |--------|-----|
 | **Change own login password** | Any authenticated user — self-service; include in first-out |
-| **Create / edit users, abilities, `allowed_clusters`, revoke, force password refresh** | Instance **`admin` only** |
+| **Create / edit users, abilities, `allowed_clusters`, desk link, revoke, force password refresh** | Instance **`admin` only** (2026-12-24). Tenant-managed desk users = later, if ticket load asks |
 | **Tenant-managed users** (revoke / reset / create peers) | **Not first-out** — deliberately omitted to avoid a second admin ladder. Revisit only if MSP ticket load demands **one** additive skill (still no nested hierarchy) |
 
 **Users panel:** System / `admin` only. No tenant “team admin” surface in first-out.
@@ -208,20 +209,46 @@ sail65 keyed a login user by **extension number** (`User.pkey` = `User.extension
 |-------|------------------------|
 | Login / operator key | **Email** (already unique on `users`) |
 | Internal Sanctum key | `users.id` (tokens) |
-| Desk relationship | Optional **foreign key on the User row** to one extension |
-| Do not store | Dialable `ipphone.pkey` as the link (tenant-local; changes on rename) |
+| Desk relationship | Optional **foreign key on the User row** to one extension: **`users.extension_id` → `ipphone.id`** (locked 2026-12-24) |
+| Do not store | Dialable `ipphone.pkey` as the link (tenant-local; changes on rename). Do not use `shortuid` as the stored FK |
 | Tenant scope | Stays **`allowed_clusters`**. Do not revive `users.cluster` as the desk tenant |
 | UI | Users Create/Edit (and later a reverse hint on Extension Detail). No mapping panel |
 | Leftover | Numeric `users.endpoint` is sail65-shaped. Do not expose it as-is |
 
-**Still open in this mini-project (do not decide inside 0y):**
+**Desk link locked 2026-12-24:**
 
-1. FK target: `ipphone.id` (canonical) or `shortuid` (stable PJSIP id)
-2. Whether the desk link is optional for every user, including tenant users
-3. Whether one extension maps to at most one user
-4. First consumer: later desk-user self-service vs another product need
+1. FK target is **`ipphone.id`**. SPA may display shortuid / dialable pkey after lookup.
+2. Desk link is **optional** for every user, including `admin` and `tenant` users. A login does not require a phone.
+3. **One-to-one:** one extension maps to at most one user; one user maps to at most one extension.
+4. First consumer is **desk-user self-service:** a person logs in and can act on *their* linked desk (voicemail PIN, follow-me, and similar) **without** tenant-wide panel rights.
 
-P5 (headroom / login homing) stays as written. This mini-project owns the desk FK, leftover `users.endpoint` cleanup, and any later privilege work that is not fleet Gatekeeper.
+**Self-service implications (locked with #4):**
+
+- This is **headroom**, not a tenant-admin rung. Operator abilities stay `admin` / `tenant` / `recordings`. **`desk`** is the personal ability (locked 2026-12-24).
+- A desk-user without `tenant` does **not** see Extensions, Queues, System, or Users.
+- Self-service **requires** a linked `extension_id`. **`admin` and `tenant` need not have an extension** (reaffirmed 2026-12-24).
+- `tenant` + `desk` keeps tenant panels **and** My desk. `admin` with a linked desk may open My desk.
+- Users Create/Edit (**admin** only, 2026-12-24) set the link, pick the extension, and put that tenant in `allowed_clusters`. Extension Detail may show the reverse hint. Tenant-created desk users = later if needed.
+- Implement the column, leftover `users.endpoint` cleanup, and the self-service surface when this slice is built.
+
+**Locked 2026-12-24 — My desk behaviour:**
+
+| Topic | Lock |
+|-------|------|
+| Ability / surface | **`desk`** on the same SPA. Home = **My desk** |
+| My desk fields | CFIM / CFBS / ring delay; DND; cell phone + cell twin; voicemail email forward; change own voicemail PIN; reboot / sync own registered desk |
+| Own-desk recordings grant | Travels with **`desk`**. Does **not** require `recordings`. Tenant-wide Recordings panel stays `recordings` |
+| Voicemail list | One list of the linked mailbox. **New** = `INBOX` (unopened); **Old** = `Old` (opened). **Play**, **Download**, and **Delete** are row actions. No separate message screen. Own mailbox only |
+| Play voicemail | Marks New → Old (same as phone listen). MWI follows |
+| No mailbox | Hide the voicemail list when `dvrvmail` is empty |
+| Own-desk recordings | One list; **listen / play only** (no desk delete). Rows whose recording `extension` matches the linked desk. Queue recordings that never landed on that extension stay off My desk |
+| Own-desk CDR | One **read-only** list. Calls involving the linked desk only — not the tenant CDR panel |
+| Desk login | **Simple:** email + password (+ 2FA if enrolled). Do **not** require tenant shortuid on the daily desk path. Solo = instance URL. Fleet = remembered/bookmarked home, then email + password. Tenant-id door stays a support fallback. Email is unique per instance, not fleet-global |
+| Desk-only SPA gate | Allow `desk`. Home = **My desk**. Account password / 2FA stay available |
+| Who creates desk users | **`admin` now.** Tenant-managed later only if operational pain asks |
+| Click-to-call | Type/paste a number; PBX rings the linked desk first; on answer dials the number and bridges. Caller is always the linked extension. Desk CoS / outbound routes apply. If the desk is **not registered**, fail with a clear error. Reuse AMI Originate; do **not** give `desk` users raw admin `POST astamis/originate`. Pin caller server-side to the linked desk |
+
+P5 (headroom / login homing) stays as written. This mini-project owns the desk FK, leftover `users.endpoint` cleanup, desk-user self-service, and any later privilege work that is not fleet Gatekeeper.
 
 ---
 
@@ -317,4 +344,4 @@ P5 (headroom / login homing) stays as written. This mini-project owns the desk F
 
 ---
 
-*Last updated: 2026-12-24 — tenant nav matrix refreshed; Provision streams = `tenant` Customer CRUD; `admin` remains a superset and can modify those streams; System streams stay package RO. Tenant Extensions keep provision / reboot / sync. Desk-FK questions remain open.*
+*Last updated: 2026-12-24 — `desk` ability, My desk fields, recordings-with-`desk`, simple email+password login, voicemail download, read-only own CDR, unregistered click-to-call error locked. 0ad design complete enough to implement later.*
