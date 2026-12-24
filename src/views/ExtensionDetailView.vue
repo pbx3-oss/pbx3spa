@@ -378,7 +378,7 @@ async function confirmVreset() {
 }
 
 async function confirmPhoneNotify() {
-  const ok = await runExtensionAction('phone-notify', 'Notify sent to the phone')
+  const ok = await runExtensionAction('phone-notify', 'Reboot sent to the phone')
   if (ok) confirmNotifyOpen.value = false
 }
 
@@ -824,10 +824,10 @@ const panelTitleTenantSuffix = computed(() => {
           type="button"
           class="sip-action-btn"
           :disabled="!!actionBusy || !phoneRegistered"
-          :title="phoneRegistered ? 'Reboot / check-sync the registered desk' : 'Phone is not registered'"
+          :title="phoneRegistered ? 'Reboot the registered desk' : 'Phone is not registered'"
           @click="confirmNotifyOpen = true"
         >
-          Notify
+          Reboot
         </button>
         <button
           v-if="canPhoneNotify"
@@ -1488,14 +1488,14 @@ const panelTitleTenantSuffix = computed(() => {
 
     <DeleteConfirmModal
       :show="confirmNotifyOpen"
-      title="Notify phone?"
+      title="Reboot phone?"
       :loading="actionBusy === 'phone-notify'"
-      confirm-label="Notify"
+      confirm-label="Reboot"
       @confirm="confirmPhoneNotify"
       @cancel="() => (confirmNotifyOpen = false)"
     >
       <template #body>
-        <p>The registered desk will reboot or check-sync.</p>
+        <p>The registered desk will reboot.</p>
       </template>
     </DeleteConfirmModal>
 
