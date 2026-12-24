@@ -19,12 +19,34 @@ const passwordConfirm = ref('')
 const abilityAdmin = ref(false)
 const abilityTenant = ref(true)
 const abilityRecordings = ref(false)
+const abilityDesk = ref(false)
 const selectedClusters = ref([])
+const selectedExtensionId = ref('')
 const tenants = ref([])
+const extensions = ref([])
 const error = ref('')
 const loading = ref(false)
 
-const showClusterPicker = computed(() => !abilityAdmin.value && abilityTenant.value)
+const showClusterPicker = computed(() => !abilityAdmin.value)
+function extensionMatchesSelectedTenants(ext) {
+  const keys = new Set(selectedClusters.value.map(String))
+  const cluster = String(ext.cluster ?? '')
+  const tenantPkey = String(ext.tenant_pkey ?? '')
+  if (keys.has(cluster) || (tenantPkey && keys.has(tenantPkey))) return true
+  return tenants.value.some((t) => {
+    const shortuid = String(t.shortuid ?? '')
+    const pkey = String(t.pkey ?? '')
+    const selected = keys.has(shortuid) || keys.has(pkey)
+    if (!selected) return false
+    return cluster === shortuid || cluster === pkey || tenantPkey === pkey || tenantPkey === shortuid
+  })
+}
+
+const deskChoices = computed(() => {
+  const list = extensions.value
+  if (abilityAdmin.value || selectedClusters.value.length === 0) return list
+  return list.filter((e) => extensionMatchesSelectedTenants(e))
+})
 
 function resetForm() {
   name.value = ''
@@ -34,7 +56,9 @@ function resetForm() {
   abilityAdmin.value = false
   abilityTenant.value = true
   abilityRecordings.value = false
+  abilityDesk.value = false
   selectedClusters.value = []
+  selectedExtensionId.value = ''
   error.value = ''
 }
 
@@ -46,6 +70,7 @@ function buildAbilities() {
   }
   if (abilityTenant.value) a.push('tenant')
   if (abilityRecordings.value) a.push('recordings')
+  if (abilityDesk.value) a.push('desk')
   return a
 }
 
@@ -54,6 +79,15 @@ async function loadTenants() {
     tenants.value = await loadTenantOptions()
   } catch {
     tenants.value = []
+  }
+}
+
+async function loadExtensions() {
+  try {
+    const response = await getApiClient().get('extensions')
+    extensions.value = Array.isArray(response) ? response : []
+  } catch {
+    extensions.value = []
   }
 }
 
@@ -73,12 +107,17 @@ async function onSubmit(e) {
 
   const abilities = buildAbilities()
   if (abilities.length === 0) {
-    error.value = 'Select at least one ability (admin, tenant, and/or recordings)'
+    error.value = 'Select at least one ability (admin, tenant, recordings, and/or desk)'
     return
   }
 
-  if (!abilityAdmin.value && abilityTenant.value && selectedClusters.value.length === 0) {
-    error.value = 'Select at least one tenant (allowed clusters) for a tenant user'
+  if (!abilityAdmin.value && selectedClusters.value.length === 0) {
+    error.value = 'Select at least one tenant (allowed clusters) for a non-admin user'
+    return
+  }
+
+  if (abilityDesk.value && !selectedExtensionId.value) {
+    error.value = 'Desk users require a linked extension'
     return
   }
 
@@ -90,6 +129,7 @@ async function onSubmit(e) {
       password: password.value,
       abilities,
       allowed_clusters: abilityAdmin.value ? [] : selectedClusters.value,
+      extension_id: selectedExtensionId.value || null,
       portable: !abilityAdmin.value
     }
     await getApiClient().post('auth/register', body)
@@ -124,6 +164,7 @@ onMounted(async () => {
   beginHydrate()
   resetForm()
   loadTenants()
+  loadExtensions()
   await markClean()
 })
 </script>
@@ -205,6 +246,21 @@ onMounted(async () => {
           />
           <label for="abilityRecordings">Recordings (listen / download)</label>
         </div>
+        <div class="field-row">
+          <input id="abilityDesk" v-model="abilityDesk" type="checkbox" />
+          <label for="abilityDesk">Desk (My desk self-service)</label>
+        </div>
+      </section>
+
+      <section class="form-section">
+        <h2 class="section-title">Linked desk</h2>
+        <p class="hint">Optional for admin and tenant. Required when Desk is selected. One extension maps to one user.</p>
+        <select id="extensionId" v-model="selectedExtensionId" class="select">
+          <option value="">None</option>
+          <option v-for="e in deskChoices" :key="e.id" :value="e.id">
+            {{ e.pkey }} — {{ e.desc || e.cname || e.shortuid }} ({{ e.cluster }})
+          </option>
+        </select>
       </section>
 
       <section v-if="showClusterPicker" class="form-section">
@@ -285,6 +341,12 @@ onMounted(async () => {
 }
 .field-row label {
   font-size: 0.9375rem;
+}
+.select {
+  min-width: 18rem;
+  padding: 0.45rem 0.6rem;
+  border: 1px solid #e2e8f0;
+  border-radius: 0.375rem;
 }
 .form-error {
   margin: 0;

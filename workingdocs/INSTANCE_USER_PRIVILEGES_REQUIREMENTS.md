@@ -242,7 +242,7 @@ sail65 keyed a login user by **extension number** (`User.pkey` = `User.extension
 | Play voicemail | Marks New → Old (same as phone listen). MWI follows |
 | No mailbox | Hide the voicemail list when `dvrvmail` is empty |
 | Own-desk recordings | One list; **listen / play only** (no desk delete). Rows whose recording `extension` matches the linked desk. Queue recordings that never landed on that extension stay off My desk |
-| Own-desk CDR | One **read-only** list. Calls involving the linked desk only — not the tenant CDR panel |
+| Own-desk CDR | One **read-only** list. Calls involving the linked desk only — not the tenant CDR panel. Each row with a dialable other party has a **call-back** telephone icon that uses the same click-to-call path |
 | Desk login | **Simple:** email + password (+ 2FA if enrolled). Do **not** require tenant shortuid on the daily desk path. Solo = instance URL. Fleet = remembered/bookmarked home, then email + password. Tenant-id door stays a support fallback. Email is unique per instance, not fleet-global |
 | Desk-only SPA gate | Allow `desk`. Home = **My desk**. Account password / 2FA stay available |
 | Who creates desk users | **`admin` now.** Tenant-managed later only if operational pain asks |
@@ -344,4 +344,4 @@ P5 (headroom / login homing) stays as written. This mini-project owns the desk F
 
 ---
 
-*Last updated: 2026-12-24 — `desk` ability, My desk fields, recordings-with-`desk`, simple email+password login, voicemail download, read-only own CDR, unregistered click-to-call error locked. 0ad design complete enough to implement later.*
+*Last updated: 2026-12-24 — 0ad implementation on feature branches `feat/0ad-desk-self-service` (pbx3 / pbx3api / pbx3spa): `users.extension_id`, `desk` ability, Users Create/Edit desk link, My desk self-service API + SPA.*

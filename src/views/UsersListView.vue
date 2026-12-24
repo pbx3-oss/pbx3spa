@@ -24,6 +24,13 @@ function abilitiesDisplay(abilities) {
   return abilities.join(', ')
 }
 
+function deskDisplay(u) {
+  const d = u?.desk
+  if (!d) return '—'
+  const pkey = d.pkey || d.shortuid || d.id
+  return pkey ? String(pkey) : '—'
+}
+
 const filteredUsers = computed(() => {
   const list = users.value
   const q = (filterText.value || '').trim().toLowerCase()
@@ -32,8 +39,9 @@ const filteredUsers = computed(() => {
     const name = (u.name ?? '').toString().toLowerCase()
     const email = (u.email ?? '').toString().toLowerCase()
     const abil = abilitiesDisplay(u.abilities).toLowerCase()
+    const desk = deskDisplay(u).toLowerCase()
     const idStr = u.id != null ? String(u.id).toLowerCase() : ''
-    return name.includes(q) || email.includes(q) || abil.includes(q) || idStr.includes(q)
+    return name.includes(q) || email.includes(q) || abil.includes(q) || desk.includes(q) || idStr.includes(q)
   })
 })
 
@@ -140,7 +148,7 @@ onMounted(loadUsers)
           autocorrect="off"
           spellcheck="false"
           class="filter-input"
-          placeholder="Filter by name, email, abilities, or id"
+          placeholder="Filter by name, email, abilities, desk, or id"
           aria-label="Filter users"
         />
       </p>
@@ -193,6 +201,7 @@ onMounted(loadUsers)
             >
               Abilities
             </th>
+            <th>Desk</th>
             <th class="th-actions">Edit</th>
             <th class="th-actions">Revoke</th>
             <th class="th-actions">Delete</th>
@@ -203,6 +212,7 @@ onMounted(loadUsers)
             <td>{{ u.name ?? '—' }}</td>
             <td>{{ u.email ?? '—' }}</td>
             <td>{{ abilitiesDisplay(u.abilities) }}</td>
+            <td>{{ deskDisplay(u) }}</td>
             <td>
               <router-link
                 :to="{ name: 'user-edit', params: { id: u.id } }"
