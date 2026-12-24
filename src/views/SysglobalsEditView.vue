@@ -38,14 +38,12 @@ const editLogS3Messages = ref('30')
 const editLogS3Cdr = ref('60')
 const editMaxin = ref('')
 const editMaxout = ref('')
-const editOperator = ref('')
 const editRecfiledlim = ref('')
 const editReclimit = ref('')
 const editRecmount = ref('')
 const editRecqdither = ref('')
 const editRecqsearchlim = ref('')
 const editSessiontimout = ref('')
-const editSysop = ref('')
 const editCosstart = ref('ON')
 
 const globalsHeading = computed(() => {
@@ -68,14 +66,12 @@ function syncEditFromSysglobal() {
   editLogsipfilesize.value = g.logsipfilesize != null ? String(g.logsipfilesize) : ''
   editMaxin.value = g.maxin != null ? String(g.maxin) : ''
   editMaxout.value = g.maxout != null ? String(g.maxout) : ''
-  editOperator.value = g.operator != null ? String(g.operator) : ''
   editRecfiledlim.value = g.recfiledlim ?? ''
   editReclimit.value = g.reclimit ?? ''
   editRecmount.value = g.recmount ?? ''
   editRecqdither.value = g.recqdither ?? ''
   editRecqsearchlim.value = g.recqsearchlim ?? ''
   editSessiontimout.value = g.sessiontimout != null ? String(g.sessiontimout) : ''
-  editSysop.value = g.sysop != null ? String(g.sysop) : ''
   const cs = g.cosstart
   editCosstart.value =
     cs === false || cs === 0 || cs === 'OFF' || cs === 'off' || cs === 'NO' || cs === 'no'
@@ -161,10 +157,6 @@ async function saveEdit(e) {
       editMaxin.value !== '' && editMaxin.value != null ? parseInt(editMaxin.value, 10) : null
     body.maxout =
       editMaxout.value !== '' && editMaxout.value != null ? parseInt(editMaxout.value, 10) : null
-    body.operator =
-      editOperator.value !== '' && editOperator.value != null
-        ? parseInt(editOperator.value, 10)
-        : null
     body.recfiledlim =
       editRecfiledlim.value && editRecfiledlim.value.trim() !== ''
         ? editRecfiledlim.value.trim()
@@ -185,8 +177,6 @@ async function saveEdit(e) {
       editSessiontimout.value !== '' && editSessiontimout.value != null
         ? parseInt(editSessiontimout.value, 10)
         : null
-    body.sysop =
-      editSysop.value !== '' && editSysop.value != null ? parseInt(editSysop.value, 10) : null
     body.cosstart = editCosstart.value === 'OFF' ? 'OFF' : 'ON'
 
     await getApiClient().put('sysglobals', body)

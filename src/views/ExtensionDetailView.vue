@@ -16,6 +16,7 @@ import FormReadonly from '@/components/forms/FormReadonly.vue'
 import InlineCopyInput from '@/components/forms/InlineCopyInput.vue'
 import FieldHelpIcon from '@/components/FieldHelpIcon.vue'
 import DeleteConfirmModal from '@/components/DeleteConfirmModal.vue'
+import DestinationXrefList from '@/components/DestinationXrefList.vue'
 import PanelBackLink from '@/components/PanelBackLink.vue'
 import DetailActiveStatusBar from '@/components/DetailActiveStatusBar.vue'
 import { useAuthStore } from '@/stores/auth'
@@ -95,6 +96,28 @@ const cosProfiles = ref([])
 const editCosProfile = ref('')
 const cosProfilesLoading = ref(false)
 const cosError = ref('')
+const xrefRefs = ref([])
+const xrefLoading = ref(false)
+const xrefError = ref('')
+const actionBusy = ref('')
+const actionError = ref('')
+const confirmVdeleteOpen = ref(false)
+const confirmVresetOpen = ref(false)
+const confirmNotifyOpen = ref(false)
+const confirmSyncOpen = ref(false)
+
+const hasMailbox = computed(() => {
+  const box = String(extension.value?.dvrvmail ?? editDvrvmail.value ?? '').trim()
+  return box.toLowerCase() !== 'none'
+})
+const canPhoneNotify = computed(() => {
+  if (isWebRtcExtension.value) return false
+  return String(extension.value?.technology ?? 'SIP').toUpperCase() === 'SIP'
+})
+const phoneRegistered = computed(() => {
+  const ip = String(runtime.value?.ip ?? '').trim()
+  return ip !== '' && ip.toLowerCase() !== 'unknown'
+})
 
 onUnmounted(() => {
   if (copiedSipTimer) window.clearTimeout(copiedSipTimer)
@@ -308,6 +331,62 @@ async function fetchRuntime() {
   }
 }
 
+async function fetchXref() {
+  if (!shortuid.value) return
+  xrefLoading.value = true
+  xrefError.value = ''
+  try {
+    const data = await getApiClient().get(`extensions/${encodeURIComponent(shortuid.value)}/xref`)
+    xrefRefs.value = Array.isArray(data?.refs) ? data.refs : []
+  } catch (err) {
+    xrefError.value = firstErrorMessage(err, 'Failed to load cross-reference')
+    xrefRefs.value = []
+  } finally {
+    xrefLoading.value = false
+  }
+}
+
+async function runExtensionAction(path, okMessage) {
+  actionError.value = ''
+  actionBusy.value = path
+  try {
+    const data = await getApiClient().post(
+      `extensions/${encodeURIComponent(shortuid.value)}/${path}`,
+      {}
+    )
+    toast.show(data?.message || okMessage)
+    return true
+  } catch (err) {
+    actionError.value = firstErrorMessage(err, 'Action failed')
+    return false
+  } finally {
+    actionBusy.value = ''
+  }
+}
+
+async function confirmVdelete() {
+  const ok = await runExtensionAction('voicemail-delete', 'Voicemail deleted')
+  if (ok) confirmVdeleteOpen.value = false
+}
+
+async function confirmVreset() {
+  const ok = await runExtensionAction(
+    'voicemail-reset-pin',
+    'Voicemail PIN reset to the extension number'
+  )
+  if (ok) confirmVresetOpen.value = false
+}
+
+async function confirmPhoneNotify() {
+  const ok = await runExtensionAction('phone-notify', 'Notify sent to the phone')
+  if (ok) confirmNotifyOpen.value = false
+}
+
+async function confirmPhoneSync() {
+  const ok = await runExtensionAction('phone-sync', 'Sync sent to the phone')
+  if (ok) confirmSyncOpen.value = false
+}
+
 async function fetchCosProfiles() {
   cosError.value = ''
   cosProfilesLoading.value = true
@@ -363,7 +442,7 @@ onMounted(async () => {
   await fetchTenants()
   await fetchExtension()
   if (extension.value) {
-    await Promise.all([fetchRuntime(), fetchCosProfiles()])
+    await Promise.all([fetchRuntime(), fetchCosProfiles(), fetchXref()])
   }
 })
 watch(shortuid, () => {
@@ -371,6 +450,7 @@ watch(shortuid, () => {
     if (extension.value) {
       fetchRuntime()
       fetchCosProfiles()
+      fetchXref()
     }
   })
 })
@@ -737,6 +817,47 @@ const panelTitleTenantSuffix = computed(() => {
               Line quality test
             </button>
           </div>
+      <p v-if="actionError" class="error" role="alert">{{ actionError }}</p>
+      <div class="phone-admin-actions">
+        <button
+          v-if="canPhoneNotify"
+          type="button"
+          class="sip-action-btn"
+          :disabled="!!actionBusy || !phoneRegistered"
+          :title="phoneRegistered ? 'Reboot / check-sync the registered desk' : 'Phone is not registered'"
+          @click="confirmNotifyOpen = true"
+        >
+          Notify
+        </button>
+        <button
+          v-if="canPhoneNotify"
+          type="button"
+          class="sip-action-btn"
+          :disabled="!!actionBusy || !phoneRegistered"
+          :title="phoneRegistered ? 'Ask the phone to fetch its config' : 'Phone is not registered'"
+          @click="confirmSyncOpen = true"
+        >
+          Sync
+        </button>
+        <button
+          v-if="hasMailbox"
+          type="button"
+          class="sip-action-btn"
+          :disabled="!!actionBusy"
+          @click="confirmVdeleteOpen = true"
+        >
+          Delete voicemail
+        </button>
+        <button
+          v-if="hasMailbox"
+          type="button"
+          class="sip-action-btn"
+          :disabled="!!actionBusy"
+          @click="confirmVresetOpen = true"
+        >
+          Reset voicemail PIN
+        </button>
+      </div>
 
           <h2 class="detail-heading">Identity</h2>
           <div class="form-fields">
@@ -1190,6 +1311,11 @@ const panelTitleTenantSuffix = computed(() => {
             </button>
           </div>
         </form>
+        <DestinationXrefList
+          :refs="xrefRefs"
+          :loading="xrefLoading"
+          :error="xrefError"
+        />
       </div>
     </template>
 
@@ -1327,6 +1453,64 @@ const panelTitleTenantSuffix = computed(() => {
         </div>
       </div>
     </Teleport>
+
+    <DeleteConfirmModal
+      :show="confirmVdeleteOpen"
+      title="Delete voicemail?"
+      :loading="actionBusy === 'voicemail-delete'"
+      confirm-label="Delete voicemail"
+      @confirm="confirmVdelete"
+      @cancel="() => (confirmVdeleteOpen = false)"
+    >
+      <template #body>
+        <p>
+          All messages in mailbox <strong>{{ extension?.pkey ?? '—' }}</strong> will be deleted.
+          This cannot be undone.
+        </p>
+      </template>
+    </DeleteConfirmModal>
+
+    <DeleteConfirmModal
+      :show="confirmVresetOpen"
+      title="Reset voicemail PIN?"
+      :loading="actionBusy === 'voicemail-reset-pin'"
+      confirm-label="Reset PIN"
+      @confirm="confirmVreset"
+      @cancel="() => (confirmVresetOpen = false)"
+    >
+      <template #body>
+        <p>
+          The mailbox PIN will be set to the extension number
+          <strong>{{ extension?.pkey ?? '—' }}</strong>.
+        </p>
+      </template>
+    </DeleteConfirmModal>
+
+    <DeleteConfirmModal
+      :show="confirmNotifyOpen"
+      title="Notify phone?"
+      :loading="actionBusy === 'phone-notify'"
+      confirm-label="Notify"
+      @confirm="confirmPhoneNotify"
+      @cancel="() => (confirmNotifyOpen = false)"
+    >
+      <template #body>
+        <p>The registered desk will reboot or check-sync.</p>
+      </template>
+    </DeleteConfirmModal>
+
+    <DeleteConfirmModal
+      :show="confirmSyncOpen"
+      title="Sync phone?"
+      :loading="actionBusy === 'phone-sync'"
+      confirm-label="Sync"
+      @confirm="confirmPhoneSync"
+      @cancel="() => (confirmSyncOpen = false)"
+    >
+      <template #body>
+        <p>The registered desk will be asked to fetch its configuration.</p>
+      </template>
+    </DeleteConfirmModal>
 
     <DeleteConfirmModal
       :show="confirmDeleteOpen"
@@ -1507,6 +1691,12 @@ const panelTitleTenantSuffix = computed(() => {
   flex-wrap: wrap;
   gap: 0.5rem;
   align-items: center;
+}
+.phone-admin-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 0.75rem 0 0.25rem;
 }
 .edit-actions button {
   padding: 0.375rem 0.75rem;

@@ -1,7 +1,7 @@
 # sail65 → pbx3spa Panel & Variable Gap Audit
 
 **Date:** 2026-12-18  
-**Status:** Pass 1 triaged (2026-12-18); remaining Erroneous fixes implemented (2026-12-19). **Pass 2 (§2–§6) triaged 2026-12-20.** Pass 2 Erroneous fixes implemented 2026-12-20, including `cluster.countrycode` → `indications.conf` on Commit. `sarkfail2ban` pulled out as product TODO **0aa** (2026-12-19). Network Static IPv4 host apply + header Commit implemented 2026-12-21 (product **0x**). Queue `greetnum` relabelled **Pre-queue greeting** with sail65 `preannounce` help (2026-12-22). Queue `strategy` relabelled **Queue Strategy** with help key `queuestrategy` (2026-12-22).  
+**Status:** Pass 1 triaged (2026-12-18); remaining Erroneous fixes implemented (2026-12-19). **Pass 2 (§2–§6) triaged 2026-12-20.** Pass 2 Erroneous fixes implemented 2026-12-20, including `cluster.countrycode` → `indications.conf` on Commit. `sarkfail2ban` pulled out as product TODO **0aa** (2026-12-19). Network Static IPv4 host apply + header Commit implemented 2026-12-21 (product **0x**). Queue `greetnum` relabelled **Pre-queue greeting** with sail65 `preannounce` help (2026-12-22). Queue `strategy` relabelled **Queue Strategy** with help key `queuestrategy` (2026-12-22). Unused `globals.operator`/`sysop` SPA round-trip and GenAst export dropped (2026-12-23). Multicast paging (`sarkmcast` / `page`) will not be ported (2026-12-23). Extension voicemail `vdelete`/`vreset`, phone `notify`/`sync`, and Extensions/Custom Apps `xref` implemented (2026-12-23). Bulk create / adopt stays deferred. Custom extension (`cdialstring`) will not be ported.  
 **Companion doc:** `LEGACY_PBX_PANEL_BACKLOG.md` · **Roadmap item:** `pbx3/workingdocs/TODO.md` **#0y**
 
 ## Scope & sources compared
@@ -45,10 +45,10 @@ These are mostly Create-time ergonomics, operational directives, list-column omi
 - **Logs** (`LogsListView`) — `sipcapClear` button and interactive `logsipfilter` view.
 - **Users** (`UsersListView` / `UserEditView`) — `users.endpoint` mapping and list-level `resetpwd`.
 - **Agents & Conferences (List views)** (`AgentsListView`, `ConferencesListView`) — list-column omissions only (`Q3`–`Q6`, `PIN`, `adminpin`, live `state`/`status`); detail views are complete.
-- **Extensions (actions & Create extras)** — `vdelete`, `vreset`, `notify`, `sync`, `rlse`, `xref`, bulk create (`blksize`, `macblock`), `adopt`, `vxtdevice`, `Custom`, and `extalert`/`sndcreds` on Create.
-- **Custom Apps** (`CustomAppDetailView`) — `xref` only.
+- **Extensions (actions & Create extras)** — `vdelete`/`vreset`/`notify`/`sync`/`xref` **done (2026-12-23)**. Remaining: bulk create (`blksize`, `macblock`) and `adopt` (**Deferred**); `rlse`/`vxtdevice` (VXT gone); `Custom`/`cdialstring` (**Deliberate** — will not port); `extalert`/`sndcreds` on Create (schema defaults; both on Detail).
+- **Custom Apps** (`CustomAppDetailView`) — `xref` **done (2026-12-23)**.
 - **Class of Service** (`ClassOfServiceDetailView` / `ClassOfServiceCreateView`) — `defaultopen`/`defaultclosed` are intentionally replaced by `CosProfile*`; low-priority cleanup of unused Vue refs and API allowlist only.
-- **Unported / parked panels (§6)** — `sarkmcast` (`page` table still exists in DB), `sarkldap` (plus parked `LDAP_FIELDS` on Tenant), `sarkfail2ban` (**0aa** — singleton need; fleet if the home accepts traffic from elsewhere), `sarkfqdnwlist`, `sarkipblacklist`, `sarkpcap`, `sarkshell`, `sarkfreset`, `sarkwallboard`.
+- **Unported / parked panels (§6)** — `sarkldap` (plus parked `LDAP_FIELDS` on Tenant), `sarkfail2ban` (**0aa** — singleton need; fleet if the home accepts traffic from elsewhere), `sarkfqdnwlist`, `sarkipblacklist`, `sarkpcap`, `sarkshell`, `sarkfreset`, `sarkwallboard`. Multicast paging `sarkmcast` / leftover `page` table: **Deliberate** — will not port.
 - **Sanity-check last (§2 unused, §3 removed, §6 retired)** — confirms nothing was dropped accidentally; no urgent UI work expected.
 
 ---
@@ -60,8 +60,8 @@ Highest priority: these exist in `pbx3` SQLite **and** are actively referenced a
 | Panel (`sail65` → `pbx3spa`) | Variable / directive | Table | Runtime / API status | Notes | Verdict |
 |---|---|---|---|---|---|
 | `sarknetwork` → `NetworkView` | `edomain` | `globals` | Active in `GenClass.php:405, 546, 567` (overrides auto-detected external IP when `sendedomain=YES`; FQDN fallback). On `Sysglobal` model and `SysglobalController::$updateableColumns` (validated IP/hostname). | Exposed as **Override Public IP** alongside **Send Domain** (`sendedomain`) in `NetworkView`. | Erroneous — **done (2026-12-18)** (`pbx3api` `SysglobalController`, `pbx3spa` `NetworkView`; `sendedomain` moved from `SysglobalsEditView` → `NetworkView`) |
-| `sarkglobal` → `SysglobalsEditView` | `operator` | `globals` | Exported by `GenClass.php` `$displayglobals` (nothing in `pbx3cagi` reads `globals.operator`). Updateable in `SysglobalController`. | **Template omission:** loaded into `editOperator` and sent back in `PUT sysglobals`, but not rendered in `<template>`. Per-tenant `cluster.operator` is editable on Tenant. *(Minor cleanup: drop unused `editOperator` ref + `GenClass` export.)* | Deliberate (globals should not hold extensions; use `cluster.operator`) |
-| `sarkglobal` → `SysglobalsEditView` | `sysop` | `globals` | Exported by `GenClass.php` `$displayglobals` (nothing in `pbx3cagi` reads `globals.sysop`). Updateable in `SysglobalController`. | **Template omission:** loaded into `editSysop` and sent back in `PUT sysglobals`, but not rendered in `<template>`. Per-tenant `cluster.sysop` is editable on Tenant. *(Minor cleanup: drop unused `editSysop` ref + `GenClass` export.)* | Deliberate (globals should not hold extensions; use `cluster.sysop`) |
+| `sarkglobal` → `SysglobalsEditView` | `operator` | `globals` | Unused at runtime (`pbx3cagi` does not read `globals.operator`). API allowlist kept. SPA no longer loads or `PUT`s it. GenAst no longer writes `OPERATOR`. | Per-tenant `cluster.operator` remains editable on Tenant. Cleanup **done (2026-12-23)**. | Deliberate (globals should not hold extensions; use `cluster.operator`) |
+| `sarkglobal` → `SysglobalsEditView` | `sysop` | `globals` | Unused at runtime (`pbx3cagi` does not read `globals.sysop`). API allowlist kept. SPA no longer loads or `PUT`s it. GenAst no longer writes `SYSOP`. | Per-tenant `cluster.sysop` remains editable on Tenant. Cleanup **done (2026-12-23)**. | Deliberate (globals should not hold extensions; use `cluster.sysop`) |
 | `sarknetwork` → `NetworkView` | `hostname` | OS directive | `PUT syscommands/hostname` exists in `pbx3api`. | Read-only in `NetworkView`. | Deliberate (locked in `NETWORK_SYSGLOBALS_OVERLAP.md`; does not update `globals.fqdn`) |
 | `sarkglobal` → `TenantDetailView` / `Create` | `int_ring_delay` | `cluster` | Active in `pbx3cagi.c:2072` / `agi_sqlite.c:174` (ring time before voicemail, default `20`). Updateable in `TenantController`. | Exposed as **Ring time before voicemail** in Tenant Timers (`tenantAdvanced.js`). Distinct from tenant **Ring delay** (`cluster.ringdelay`). | Erroneous — **done (2026-12-19)** (`pbx3spa` `tenantAdvanced.js`) |
 | `sarkglobal` → `TenantDetailView` / `Create` | `blind_busy` | `cluster` | Active in `pbx3cagi.c:1931` / `agi_sqlite.c:174` (blind-transfer busy bounce destination). Updateable in `TenantController`. | Missing from `tenantAdvanced.js`. | Deferred (future option) |
@@ -120,7 +120,7 @@ Highest priority: these exist in `pbx3` SQLite **and** are actively referenced a
 | `dateseg` | `datemonth`, `month` | DayTimer API already accepts `datemonth` 1–31/`*` and `month` jan–dec/`*`. SPA Day timers only expose `dayofweek`. sail65 `sarktimer` also omitted them. Customer may later want specific dates in the year. | Deferred |
 | `users` | `endpoint` | Extension mapping (`GET users/endpoint/{endpoint}` exists in API); no SPA input. | Deferred |
 | `users` | `role` | Deprecated; replaced by `abilities`. | Deliberate (locked) |
-| `page` | `pkey`, `pagegroup`, `active`, `cluster`, `cname`, `description` | Table still exists in `sqlite_create_tenant.sql`; no SPA panel or API route. | Deferred (with `sarkmcast`) |
+| `page` | `pkey`, `pagegroup`, `active`, `cluster`, `cname`, `description` | Table still exists in `sqlite_create_tenant.sql`; no SPA panel or API route. Schema leftover stays; no panel. | Deliberate — multicast paging will not be ported (2026-12-23) |
 
 ---
 
@@ -153,13 +153,13 @@ Reported for completeness so nothing accidentally dropped is missed.
 
 | Panel | Item / directive | `sail65` | `pbx3spa` | Verdict |
 |---|---|---|---|---|
-| Extensions (Detail) | Voicemail actions (`vdelete`, `vreset`) | Toggle on edit to delete messages / reset PIN | Missing | Deferred — voicemail is live; PIN still defaults to the extension number in `voicemail.conf`. No API yet. |
-| Extensions (Detail) | Phone control (`notify`, `sync`) | Action bar buttons when qualified | Missing (SPA has **Reset provision state** only) | Deferred |
+| Extensions (Detail) | Voicemail actions (`vdelete`, `vreset`) | Toggle on edit to delete messages / reset PIN | **Delete voicemail** / **Reset voicemail PIN** on Detail. API `POST extensions/{id}/voicemail-delete` and `voicemail-reset-pin`. Context is tenant shortuid; mailbox is extension pkey. | Done (2026-12-23) |
+| Extensions (Detail) | Phone control (`notify`, `sync`) | Action bar buttons when qualified | **Notify** / **Sync** on SIP desks when registered. PJSIP `pjsip send notify` via `phone-notify.sh`. Template follows harvested handset vendor when known; otherwise `general-check-cfg`. | Done (2026-12-23) |
 | Extensions (Detail) | VXT `rlse` | Action bar when VXT | Missing | Deliberate (VXT gone) |
-| Extensions (Detail) | Cross-reference (`xref`) | Read-only reference list | Missing | Deferred |
+| Extensions (Detail) | Cross-reference (`xref`) | Read-only reference list | Same-tenant reference list on Detail (`GET extensions/{id}/xref`). | Done (2026-12-23) |
 | Extensions (Create) | Bulk create (`blksize`, `macblock`), `adopt` | Supported on Create | Missing (single create only) | Deferred |
 | Extensions (Create) | `vxtdevice` | Supported on Create | Missing | Deliberate (VXT gone) |
-| Extensions (Create) | `Custom` extension (`cdialstring`) | Supported | Missing (SIP \| WebRTC only) | Deferred |
+| Extensions (Create) | `Custom` extension (`cdialstring`) | Supported | Missing (SIP \| WebRTC only) | Deliberate — will not port (2026-12-23) |
 | Extensions (Create) | `extalert`, `sndcreds` | Present | Detail only (not on Create) | Deliberate (schema defaults; both on Detail) |
 | Trunks (Create) | Separate `username`, `peername`, `privileged` | Present on Create | Detail only; Create hard-sets `username = pkey` | Deliberate (Create defaults; Detail edits all three; `privileged` is live in GenClass) |
 | Trunks (Create) | `IAX2` | Supported | SIP only (`SND` / `RCV` / trusted); Detail shows leftover IAX2 as unsupported | Deferred (`COMPLEX_CREATE_PLAN.md` parks IAX2 until needed; GenClass still generates IAX) |
@@ -177,7 +177,7 @@ Reported for completeness so nothing accidentally dropped is missed.
 | Certificates | Custom cert input | Textarea paste | File upload | Deliberate |
 | Backup | Password re-confirmation on restore | Required | No password prompt (all 5 restore checkboxes exist) | Deliberate (Sanctum session + confirm modal) |
 | Firewall | Shorewall columns (`connrate`, editable `action`, `fwdest`, `fwsport`, `fworigdest`) | Separate IPv4/IPv6 Shorewall tables | Unified UFW view (`from`, `port`, `proto`, `comment`) | Deliberate (UFW allow-list; `connrate` dropped in **F10**) |
-| Custom Apps (Detail) | Cross-reference (`xref`) | Read-only reference list | Missing | Deferred |
+| Custom Apps (Detail) | Cross-reference (`xref`) | Read-only reference list | Same-tenant reference list on Detail (`GET customapps/{id}/xref`). | Done (2026-12-23) |
 | Users (List) | One-click `resetpwd` column | On list | On `UserEditView` only | Deliberate (force-password on User Edit with confirmation) |
 | Agents (List) | `Q3`–`Q6`, `PIN`, live `state` | Shown on list | List shows `Q1`–`Q2` only (`Q3`–`Q6` & `PIN` editable on Detail) | Deferred (Detail is complete) |
 | Conferences (List) | `pin`, `adminpin` | Shown on list | Omitted from list (`pin`/`adminpin` editable on Detail) | Deliberate (PINs stay off the list) |
@@ -203,7 +203,7 @@ Reported for completeness so nothing accidentally dropped is missed.
 
 | `sail65` panel | Purpose | `pbx3` status | Verdict |
 |---|---|---|---|
-| `sarkmcast` | Multicast paging | `page` table still exists; no UI or API route | Deferred (with §2 `page`) |
+| `sarkmcast` | Multicast paging | `page` table still exists; no UI or API route | Deliberate — will not port (2026-12-23). Leftover `page` table stays in schema. |
 | `sarkldap` | Directory CRUD | Parked | Deferred (`LDAP_TENANT_PANEL_PARKED.md`) |
 | `sarkfail2ban` | Instance Fail2Ban status / unban / whitelist / mail toggle | **0aa** System → Fail2ban (status, unban, whitelist, Asterisk jail enable). Mail toggle not in this slice. SBC admin Fail2ban unchanged. | Deferred no longer — **0aa** on feature branches; px1 solo panel look OK 2026-12-23. |
 | `sarkfqdnwlist` | Dynamic FQDN whitelist (`pbx3_inline_fqdn`) | No UI | Deliberate (UFW retired STRING / `fqdninspect`; **F2**) |
