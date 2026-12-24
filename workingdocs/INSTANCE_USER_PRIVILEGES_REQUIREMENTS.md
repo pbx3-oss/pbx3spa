@@ -1,6 +1,6 @@
 # Instance user privileges (requirements)
 
-**Status:** **P1–P4 done** (2026-07-22) — API route split + cluster scope + SPA nav/guards/password/create-user; **P4** portable users travel as `portable_users.json` in tenant export/import (`PortableUserMobility`). **Mini-project (2026-12-23):** users, authorization, and privileges are **out of sail65 / 0y harmonization**. Remaining identity work lives here, not in the panel-gap audit.
+**Status:** **P1–P4 done** (2026-07-22) — API route split + cluster scope + SPA nav/guards/password/create-user; **P4** portable users travel as `portable_users.json` in tenant export/import (`PortableUserMobility`). **Mini-project (2026-12-23):** users, authorization, and privileges are **out of sail65 / 0y harmonization**. Remaining identity work lives here, not in the panel-gap audit. **Nav matrix refresh (2026-12-24):** post-July panels assigned to the slim `admin` / `tenant` / `recordings` gates; **Provision streams** = `tenant` (Customer CRUD); **`admin` is a superset** and can modify those Customer streams for any tenant; tenant **Extensions** keep provision / reboot / sync controls.
 **Plane:** Instance Sanctum (`pbx3api` + `pbx3spa`) — **not** Gatekeeper `fleet_*` (Rule 10).  
 **Related:** **`ADMIN_PANELS_AND_PERMISSIONS.md`** (pattern); **`PERMISSIONS_MINIMAL_DEPLOY_PLAN.md`** (Phase 0 done); **`AUTH_PATTERNS.md`**; **`TRUNK_ROUTE_MULTITENANCY.md`** (pipes vs policy); tenant mobility / `TenantMobilityService` + `PortableUserMobility`; **`FLEET_AUTH_COOKIE_SSO.md`** (fleet abilities separate).  
 **Ship rule:** **pbx3api + pbx3spa together** (SPA Phase F is this track — do not implement SPA alone).
@@ -136,15 +136,18 @@ SPA: normalize input (`abc789` or `abc789.example.com`) → match row → join `
 
 ## Tenant nav surface (first-out)
 
+Ability model stays slim RBAC + cluster scope: `admin` | `tenant` | `recordings`. No per-panel checkbox matrix. `admin` is a superset of every tenant panel.
+
 Tenant users see **only**:
 
 | Nav group | Items | Notes |
 |-----------|--------|--------|
-| **Home** | Landing / status | **Commit** yes (with `tenant`). **Start/Stop Asterisk** = `admin` only |
-| **Endpoints** | Extensions, Conferences | Cluster-scoped; **hide provision / Devices template** controls from tenant UI |
-| **Inbound** | DID routes | Cluster-scoped |
+| **Home** | Landing / status | **Commit** yes (with `tenant`). **Start/Stop/Reboot Asterisk** = `admin` only. Account password / 2FA = any logged-in user |
+| **Endpoints** | Extensions, **Provision streams**, Conferences | Cluster-scoped. **Provision streams (locked 2026-12-24):** `tenant` may CRUD **Customer** streams in `allowed_clusters`. **`admin` is godlike:** same Customer CRUD for every tenant. **System** streams stay package read-only for everyone (copy → Customer to change; `PROVISIONING_SERVER_REQUIREMENTS.md` §4.8). **Extensions (locked 2026-12-24):** keep current tenant controls — MAC, provision string / preview, reboot, sync, voicemail actions, bulk create. Field-level **admin-only** overlays stay: PJSIP overlay, queue overlay |
+| **Inbound** | DID routes, **Blocked caller IDs** | Cluster-scoped. CLID blocks are tenant policy (`CLID_BLACKLIST_REQUIREMENTS.md`) |
 | **ACD** | Queues, IVRs, Greetings, Agents, CDR | Cluster-scoped; **Recordings** only if `recordings` |
-| **Schedules & policy** | Day timers, Holiday timers, **Class of Service** | Cluster-scoped; tenants **create/edit their own CoS rules** |
+| **Schedules & policy** | Day timers, Holiday timers, **Route profiles**, **CoS rules**, **CoS profiles** | Cluster-scoped. Route profiles are tenant inbound mode→destination maps. Tenants **create/edit their own CoS** |
+| **Tools** | Line quality test | Cluster-scoped support tool for that tenant’s desks |
 
 **Hidden from non-`admin` (nav + API 403):**
 
@@ -152,10 +155,12 @@ Tenant users see **only**:
 |------|----------|
 | **Tenants** list | Instance tenant CRUD |
 | **Outbound** | Trunks, Routes |
-| **System** | Asterisk Files, Backup, Snapshots, Certificates, Custom Apps, Firewall, Help messages **panel**, Instance Globals, Logs, Network, **Users** (**Devices** templates removed 2026-08-25) |
-| Provisioning | Extension MAC / type label only; Device templates **removed** (2026-08-25) |
+| **System** | Asterisk Files, Backup, Snapshots, Certificates, Custom Apps, Firewall, Fail2ban, Factory reset, Help messages **panel**, Instance Globals, Logs, Network, **Users** |
+| Dial aliases | Instance route stays `admin` / lab; HoR is Fleet → Site Groups |
 
 **Access ≠ ownership:** Route **rows** may still live in tenant mini-DB for export; non-admins have **no** Routes UI/API.
+
+**Recordings-only:** `recordings` stays additive, usually with `tenant`. First-out SPA still requires `admin` or `tenant` before panel routes.
 
 ---
 
@@ -262,7 +267,7 @@ P5 (headroom / login homing) stays as written. This mini-project owns the desk F
 
 ### P3 — SPA surface
 
-| Goal | Nav/guards; Recordings gated; switcher; Commit; hide provision; change-own-password |
+| Goal | Nav/guards; Recordings gated; switcher; Commit; change-own-password. Tenant Extensions keep provision / reboot / sync (2026-12-24) |
 | **Done when** | Lab tenant login matches matrix |
 
 ### P4 — Tenant move carries auth
@@ -312,4 +317,4 @@ P5 (headroom / login homing) stays as written. This mini-project owns the desk F
 
 ---
 
-*Last updated: 2026-12-23 — users / authorization / privileges pulled out of sail65 0y into this mini-project; desk link is a User-row FK keyed by email login, not extension pkey.*
+*Last updated: 2026-12-24 — tenant nav matrix refreshed; Provision streams = `tenant` Customer CRUD; `admin` remains a superset and can modify those streams; System streams stay package RO. Tenant Extensions keep provision / reboot / sync. Desk-FK questions remain open.*
