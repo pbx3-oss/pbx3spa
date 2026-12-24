@@ -40,6 +40,8 @@ export const CLUSTER_CREATE_DEFAULTS = {
   monitor_out: '/var/spool/asterisk/monout/',
   monitor_stage: '/var/spool/asterisk/monstage/',
   operator: '100',
+  padminpass: '44068',
+  puserpass: '31524',
   play_beep: true,
   play_busy: true,
   play_congested: true,
@@ -182,6 +184,8 @@ export const ADVANCED_KEYS = [
   'emergency',
   'language',
   'operator',
+  'padminpass',
+  'puserpass',
   'spy_pass',
   'syspass',
   'sysop',
@@ -196,6 +200,8 @@ export const ADVANCED_FIELDS = [
   { key: 'emergency', label: 'Emergency numbers', type: 'text' },
   { key: 'language', label: 'Language', type: 'text' },
   { key: 'operator', label: 'Operator', type: 'number', helpPkey: 'clustersysop' },
+  { key: 'padminpass', label: 'Phone admin password', type: 'password', helpPkey: 'padminpass' },
+  { key: 'puserpass', label: 'Phone user password', type: 'password', helpPkey: 'puserpass' },
   { key: 'spy_pass', label: 'Spy pass', type: 'password', helpPkey: 'spypass' }, // type=password → FormField obscure (not input type=password)
   { key: 'syspass', label: 'Sys pass', type: 'password' }, // obscure via FormField; avoids Keychain
   { key: 'sysop', label: 'Sysop', type: 'number' },

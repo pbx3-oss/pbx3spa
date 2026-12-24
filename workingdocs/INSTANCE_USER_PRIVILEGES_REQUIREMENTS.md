@@ -1,6 +1,6 @@
 # Instance user privileges (requirements)
 
-**Status:** **P1–P4 done** (2026-07-22) — API route split + cluster scope + SPA nav/guards/password/create-user; **P4** portable users travel as `portable_users.json` in tenant export/import (`PortableUserMobility`).  
+**Status:** **P1–P4 done** (2026-07-22) — API route split + cluster scope + SPA nav/guards/password/create-user; **P4** portable users travel as `portable_users.json` in tenant export/import (`PortableUserMobility`). **Mini-project (2026-12-23):** users, authorization, and privileges are **out of sail65 / 0y harmonization**. Remaining identity work lives here, not in the panel-gap audit.
 **Plane:** Instance Sanctum (`pbx3api` + `pbx3spa`) — **not** Gatekeeper `fleet_*` (Rule 10).  
 **Related:** **`ADMIN_PANELS_AND_PERMISSIONS.md`** (pattern); **`PERMISSIONS_MINIMAL_DEPLOY_PLAN.md`** (Phase 0 done); **`AUTH_PATTERNS.md`**; **`TRUNK_ROUTE_MULTITENANCY.md`** (pipes vs policy); tenant mobility / `TenantMobilityService` + `PortableUserMobility`; **`FLEET_AUTH_COOKIE_SSO.md`** (fleet abilities separate).  
 **Ship rule:** **pbx3api + pbx3spa together** (SPA Phase F is this track — do not implement SPA alone).
@@ -193,6 +193,33 @@ Customers define dial policy for **their** users (bar prefixes/ranges, etc.) via
 
 ---
 
+## Mini-project — identity, desk link, remaining privileges (2026-12-23)
+
+**Lock:** Users, user authorization, and privileges are a **standalone mini-project**. They are **not** sail65 panel harmonization (**`TODO.md` 0y** / **`SAIL65_PANEL_GAP_AUDIT.md`**).
+
+sail65 keyed a login user by **extension number** (`User.pkey` = `User.extension`). That mapping goes away with Sanctum.
+
+| Topic | Direction (2026-12-23) |
+|-------|------------------------|
+| Login / operator key | **Email** (already unique on `users`) |
+| Internal Sanctum key | `users.id` (tokens) |
+| Desk relationship | Optional **foreign key on the User row** to one extension |
+| Do not store | Dialable `ipphone.pkey` as the link (tenant-local; changes on rename) |
+| Tenant scope | Stays **`allowed_clusters`**. Do not revive `users.cluster` as the desk tenant |
+| UI | Users Create/Edit (and later a reverse hint on Extension Detail). No mapping panel |
+| Leftover | Numeric `users.endpoint` is sail65-shaped. Do not expose it as-is |
+
+**Still open in this mini-project (do not decide inside 0y):**
+
+1. FK target: `ipphone.id` (canonical) or `shortuid` (stable PJSIP id)
+2. Whether the desk link is optional for every user, including tenant users
+3. Whether one extension maps to at most one user
+4. First consumer: later desk-user self-service vs another product need
+
+P5 (headroom / login homing) stays as written. This mini-project owns the desk FK, leftover `users.endpoint` cleanup, and any later privilege work that is not fleet Gatekeeper.
+
+---
+
 ## Operational locks (agreed)
 
 | Topic | Lock |
@@ -285,4 +312,4 @@ Customers define dial policy for **their** users (bar prefixes/ranges, etc.) via
 
 ---
 
-*Last updated: 2026-07-23 — P1–P4 shipped; login-homing **B′** design notes (compiled `tenant-home` catalog rollup; no Gatekeeper on customer path; org/builder-scoped SPA).*
+*Last updated: 2026-12-23 — users / authorization / privileges pulled out of sail65 0y into this mini-project; desk link is a User-row FK keyed by email login, not extension pkey.*

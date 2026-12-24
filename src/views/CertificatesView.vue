@@ -92,6 +92,14 @@
           >
             {{ renewing ? 'Renewing…' : 'Renew now' }}
           </button>
+          <button
+            type="button"
+            class="action-btn action-btn-danger"
+            :disabled="removingLe"
+            @click="confirmRemoveLe"
+          >
+            Remove
+          </button>
         </div>
         <label class="form-label sync-email-label">
           Email for sync / expiry notices
@@ -219,6 +227,23 @@
     </section>
 
     <DeleteConfirmModal
+      :show="!!showRemoveLeConfirm"
+      title="Remove Let's Encrypt certificate?"
+      confirm-label="Remove"
+      loading-label="Removing…"
+      :loading="removingLe"
+      @confirm="doRemoveLe"
+      @cancel="showRemoveLeConfirm = false"
+    >
+      <template #body>
+        <p>
+          The Let's Encrypt certificate will be removed. The system will use a purchased
+          certificate (if installed) or the default snakeoil certificate.
+        </p>
+      </template>
+    </DeleteConfirmModal>
+
+    <DeleteConfirmModal
       :show="!!showRemoveConfirm"
       title="Remove purchased certificate?"
       confirm-label="Remove"
@@ -280,6 +305,8 @@ const installError = ref('')
 const installSuccess = ref('')
 const removing = ref(false)
 const showRemoveConfirm = ref(false)
+const removingLe = ref(false)
+const showRemoveLeConfirm = ref(false)
 
 const certFile = ref(null)
 const keyFile = ref(null)
@@ -477,6 +504,24 @@ async function installCustom() {
     toast.show(installError.value, 'error')
   } finally {
     installing.value = false
+  }
+}
+
+function confirmRemoveLe() {
+  showRemoveLeConfirm.value = true
+}
+
+async function doRemoveLe() {
+  removingLe.value = true
+  try {
+    await getApiClient().delete('certificates/letsencrypt')
+    toast.show("Let's Encrypt certificate removed.")
+    showRemoveLeConfirm.value = false
+    refetchAll()
+  } catch (err) {
+    toast.show(firstErrorMessage(err, 'Remove failed'), 'error')
+  } finally {
+    removingLe.value = false
   }
 }
 

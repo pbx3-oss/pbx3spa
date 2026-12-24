@@ -12,6 +12,7 @@ import FormSelect from '@/components/forms/FormSelect.vue'
 import FormToggle from '@/components/forms/FormToggle.vue'
 import FormReadonly from '@/components/forms/FormReadonly.vue'
 import DeleteConfirmModal from '@/components/DeleteConfirmModal.vue'
+import DestinationXrefList from '@/components/DestinationXrefList.vue'
 import PanelBackLink from '@/components/PanelBackLink.vue'
 import DetailActiveStatusBar from '@/components/DetailActiveStatusBar.vue'
 import { useUnsavedForm } from '@/composables/useUnsavedForm'
@@ -39,6 +40,9 @@ const saveError = ref('')
 const deleting = ref(false)
 const deleteError = ref('')
 const confirmDeleteOpen = ref(false)
+const xrefRefs = ref([])
+const xrefLoading = ref(false)
+const xrefError = ref('')
 
 // Editable fields
 const editPkey = ref('')
@@ -120,12 +124,29 @@ async function fetchApp() {
     editStriptags.value = app.value?.striptags ?? 'NO'
     editDirectdial.value = app.value?.directdial != null ? String(app.value.directdial) : ''
     editExtcode.value = app.value?.extcode ?? ''
+    await fetchXref()
   } catch (err) {
     error.value = firstErrorMessage(err, 'Failed to load custom app')
     app.value = null
+    xrefRefs.value = []
   } finally {
     loading.value = false
     await markClean()
+  }
+}
+
+async function fetchXref() {
+  if (!shortuid.value) return
+  xrefLoading.value = true
+  xrefError.value = ''
+  try {
+    const data = await getApiClient().get(`customapps/${encodeURIComponent(shortuid.value)}/xref`)
+    xrefRefs.value = Array.isArray(data?.refs) ? data.refs : []
+  } catch (err) {
+    xrefError.value = firstErrorMessage(err, 'Failed to load cross-reference')
+    xrefRefs.value = []
+  } finally {
+    xrefLoading.value = false
   }
 }
 
@@ -370,6 +391,13 @@ const panelTitleTenantSuffix = computed(() => {
         </button>
       </div>
     </form>
+
+    <DestinationXrefList
+      v-if="app && !loading && !error"
+      :refs="xrefRefs"
+      :loading="xrefLoading"
+      :error="xrefError"
+    />
 
     <DeleteConfirmModal
       :show="confirmDeleteOpen"

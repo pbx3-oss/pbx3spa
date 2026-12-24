@@ -68,6 +68,8 @@ const filteredDaytimers = computed(() => {
     const desc = (item.description ?? '').toString().toLowerCase()
     const timespan = (item.timespan ?? '').toString().toLowerCase()
     const dow = (item.dayofweek ?? '').toString().toLowerCase()
+    const month = (item.month ?? '').toString().toLowerCase()
+    const datemonth = (item.datemonth ?? '').toString().toLowerCase()
     const state = (item.state ?? '').toString().toLowerCase()
     const active = (item.active ?? '').toString().toLowerCase()
     const mode = (item.mode ?? '').toString().toLowerCase()
@@ -78,6 +80,8 @@ const filteredDaytimers = computed(() => {
       desc.includes(q) ||
       timespan.includes(q) ||
       dow.includes(q) ||
+      month.includes(q) ||
+      datemonth.includes(q) ||
       state.includes(q) ||
       active.includes(q) ||
       mode.includes(q)
@@ -133,6 +137,8 @@ const daytimerExportColumns = computed(() => [
   { key: 'start', label: 'Start', getValue: (d) => parseTimespan(d.timespan).start },
   { key: 'end', label: 'End', getValue: (d) => parseTimespan(d.timespan).end },
   { key: 'dayofweek', label: 'Day of week', getValue: (d) => dayOfWeekLabel(d.dayofweek) },
+  { key: 'month', label: 'Month' },
+  { key: 'datemonth', label: 'Date' },
   { key: 'mode', label: 'Mode', getValue: (d) => modeLabel(d.mode) },
   { key: 'priority', label: 'Pri', getValue: (d) => d.priority ?? 0 },
   { key: 'description', label: 'Description' },
@@ -301,6 +307,22 @@ onMounted(loadDaytimers)
             <th
               class="th-sortable"
               title="Click to sort"
+              :class="sortClass('month')"
+              @click="setSort('month')"
+            >
+              Month
+            </th>
+            <th
+              class="th-sortable"
+              title="Click to sort"
+              :class="sortClass('datemonth')"
+              @click="setSort('datemonth')"
+            >
+              Date
+            </th>
+            <th
+              class="th-sortable"
+              title="Click to sort"
               :class="sortClass('mode')"
               @click="setSort('mode')"
             >
@@ -375,6 +397,8 @@ onMounted(loadDaytimers)
             <td>{{ parseTimespan(d.timespan).start }}</td>
             <td>{{ parseTimespan(d.timespan).end }}</td>
             <td>{{ dayOfWeekLabel(d.dayofweek) }}</td>
+            <td>{{ d.month && d.month !== '*' ? d.month : 'Any' }}</td>
+            <td>{{ d.datemonth && d.datemonth !== '*' ? d.datemonth : 'Any' }}</td>
             <td>{{ modeLabel(d.mode) }}</td>
             <td>{{ d.priority ?? 0 }}</td>
             <td>{{ d.description ?? '—' }}</td>

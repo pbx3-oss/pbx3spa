@@ -51,12 +51,14 @@ const filteredConferences = computed(() => {
     const tenant = (map.get(String(item.cluster)) ?? item.cluster ?? '').toString().toLowerCase()
     const name = (item.cname ?? '').toString().toLowerCase()
     const type = (item.type ?? '').toString().toLowerCase()
+    const status = (item.status ?? '').toString().toLowerCase()
     return (
       pkey.includes(q) ||
       cluster.includes(q) ||
       tenant.includes(q) ||
       name.includes(q) ||
-      type.includes(q)
+      type.includes(q) ||
+      status.includes(q)
     )
   })
 })
@@ -101,7 +103,8 @@ const conferenceExportColumns = computed(() => [
   { key: 'cluster', label: 'Tenant', getValue: (c) => tenantPkeyDisplay(c) },
   { key: 'active', label: 'Active' },
   { key: 'cname', label: 'Name' },
-  { key: 'type', label: 'Type' }
+  { key: 'type', label: 'Type' },
+  { key: 'status', label: 'Status' }
 ])
 
 function doExportCsv() {
@@ -263,6 +266,14 @@ onMounted(loadConferences)
             >
               Type
             </th>
+            <th
+              class="th-sortable"
+              title="Click to sort"
+              :class="sortClass('status')"
+              @click="setSort('status')"
+            >
+              Status
+            </th>
             <th class="th-actions" title="Edit">
               <span class="action-icon" aria-hidden="true"
                 ><svg
@@ -311,6 +322,7 @@ onMounted(loadConferences)
             <ListActiveChip :active="c.active" />
             <td>{{ c.cname ?? '—' }}</td>
             <td>{{ c.type ?? '—' }}</td>
+            <td>{{ c.status ?? '—' }}</td>
             <td>
               <router-link
                 v-if="c.shortuid"

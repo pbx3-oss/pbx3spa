@@ -6,7 +6,7 @@
 
 **Full historical inventory** (previous-PBX panel list + mapping table): private ops **`~/GiT/pbx3-ops/devdocs/archive/legacy-panel-port/`**.
 
-**Not porting:** callback / reception / phone (and similar retired panels). **Third-party certs panel:** Deferred, limited scope (view / add-or-replace / remove a vendor CA). Fleet CA mutate stays on the SBC. Spec: **`PROVISIONING_SERVER_REQUIREMENTS.md`**. Audit: **`SAIL65_PANEL_GAP_AUDIT.md` §6**.
+**Not porting:** callback / reception / phone (and similar retired panels). **Wallboard:** won't-do as a separate panel (2026-12-23); live board features belong on Instance **Home**. **Third-party certs panel:** Deferred until provisioning is offered; if built, limited scope (view / add-or-replace / remove a vendor CA). Fleet CA mutate stays on the SBC. Spec: **`PROVISIONING_SERVER_REQUIREMENTS.md`**. Audit: **`SAIL65_PANEL_GAP_AUDIT.md` §6 / §9**.
 
 ---
 
@@ -51,11 +51,11 @@
 
 | Previous panel | PBX3 direction |
 |----------------|----------------|
-| **Wallboard** | AMI wallboard — parked (**`TODO.md`** §13) |
-| **Shell** | High-risk shell iframe — optional admin-only |
-| **LDAP** | LDAP strategy deferred — **`TODO.md`** LDAP items |
+| **Wallboard** | Won't-do as a separate panel (2026-12-23). Live board features belong on Instance **Home** (**`TODO.md`** §13). |
+| **Shell** | High-risk shell iframe — deferred (2026-12-23) |
+| **LDAP** | LDAP strategy deferred — leave parked (**`TODO.md`** LDAP items) |
 | **Packet capture** | Niche single-screen |
-| **Factory reset** | Guarded single-screen |
+| **Factory reset** | **Done (2026-12-23)** — System → Factory reset; `POST /factory-reset` with password confirm. |
 
 **Not a previous-PBX port:** **Tenant CLID blacklist** — old stub never used; greenfield with SPA auth. Spec: **`~/GiT/pbx3-master/pbx3/workingdocs/CLID_BLACKLIST_REQUIREMENTS.md`**.
 

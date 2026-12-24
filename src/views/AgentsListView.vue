@@ -58,8 +58,17 @@ const filteredAgents = computed(() => {
     const tenant = (a.tenant_pkey ?? map.get(String(a.cluster)) ?? a.cluster ?? '')
       .toString()
       .toLowerCase()
-    const name = (a.name ?? '').toString().toLowerCase()
-    return pkey.includes(q) || cluster.includes(q) || tenant.includes(q) || name.includes(q)
+    const name = (a.cname ?? a.name ?? '').toString().toLowerCase()
+    const pin = (a.passwd ?? '').toString().toLowerCase()
+    const state = (a.state ?? '').toString().toLowerCase()
+    return (
+      pkey.includes(q) ||
+      cluster.includes(q) ||
+      tenant.includes(q) ||
+      name.includes(q) ||
+      pin.includes(q) ||
+      state.includes(q)
+    )
   })
 })
 
@@ -101,8 +110,14 @@ const agentExportColumns = computed(() => [
   { key: 'pkey', label: 'Agent' },
   { key: 'cluster', label: 'Tenant', getValue: (a) => tenantPkeyDisplay(a) },
   { key: 'name', label: 'Name', getValue: (a) => a.cname ?? a.name ?? '—' },
+  { key: 'passwd', label: 'PIN' },
   { key: 'queue1', label: 'Q1', getValue: (a) => displayQueue(a.queue1) },
-  { key: 'queue2', label: 'Q2', getValue: (a) => displayQueue(a.queue2) }
+  { key: 'queue2', label: 'Q2', getValue: (a) => displayQueue(a.queue2) },
+  { key: 'queue3', label: 'Q3', getValue: (a) => displayQueue(a.queue3) },
+  { key: 'queue4', label: 'Q4', getValue: (a) => displayQueue(a.queue4) },
+  { key: 'queue5', label: 'Q5', getValue: (a) => displayQueue(a.queue5) },
+  { key: 'queue6', label: 'Q6', getValue: (a) => displayQueue(a.queue6) },
+  { key: 'state', label: 'State' }
 ])
 
 function doExportCsv() {
@@ -278,6 +293,54 @@ onMounted(loadAgents)
             >
               Q2
             </th>
+            <th
+              class="th-sortable"
+              title="Click to sort"
+              :class="sortClass('queue3')"
+              @click="setSort('queue3')"
+            >
+              Q3
+            </th>
+            <th
+              class="th-sortable"
+              title="Click to sort"
+              :class="sortClass('queue4')"
+              @click="setSort('queue4')"
+            >
+              Q4
+            </th>
+            <th
+              class="th-sortable"
+              title="Click to sort"
+              :class="sortClass('queue5')"
+              @click="setSort('queue5')"
+            >
+              Q5
+            </th>
+            <th
+              class="th-sortable"
+              title="Click to sort"
+              :class="sortClass('queue6')"
+              @click="setSort('queue6')"
+            >
+              Q6
+            </th>
+            <th
+              class="th-sortable"
+              title="Click to sort"
+              :class="sortClass('passwd')"
+              @click="setSort('passwd')"
+            >
+              PIN
+            </th>
+            <th
+              class="th-sortable"
+              title="Click to sort"
+              :class="sortClass('state')"
+              @click="setSort('state')"
+            >
+              State
+            </th>
             <th class="th-actions" title="Edit">
               <span class="action-icon" aria-hidden="true"
                 ><svg
@@ -319,9 +382,15 @@ onMounted(loadAgents)
           >
             <td>{{ a.pkey }}</td>
             <td>{{ tenantPkeyDisplay(a) }}</td>
-            <td>{{ a.name ?? '—' }}</td>
+            <td>{{ a.cname ?? a.name ?? '—' }}</td>
             <td>{{ displayQueue(a.queue1) }}</td>
             <td>{{ displayQueue(a.queue2) }}</td>
+            <td>{{ displayQueue(a.queue3) }}</td>
+            <td>{{ displayQueue(a.queue4) }}</td>
+            <td>{{ displayQueue(a.queue5) }}</td>
+            <td>{{ displayQueue(a.queue6) }}</td>
+            <td>{{ a.passwd ?? '—' }}</td>
+            <td>{{ a.state ?? '—' }}</td>
             <td>
               <router-link
                 v-if="a.shortuid"
