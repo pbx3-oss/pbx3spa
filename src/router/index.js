@@ -94,6 +94,7 @@ import LogsListView from '../views/LogsListView.vue'
 import RecordingsListView from '../views/RecordingsListView.vue'
 import CdrListView from '../views/CdrListView.vue'
 import DashboardView from '../views/DashboardView.vue'
+import MyDeskView from '../views/MyDeskView.vue'
 import NoAccessView from '../views/NoAccessView.vue'
 import UsersListView from '../views/UsersListView.vue'
 import UserCreateView from '../views/UserCreateView.vue'
@@ -118,6 +119,7 @@ const router = createRouter({
       component: AppLayout,
       children: [
         { path: '', name: 'dashboard', component: DashboardView },
+        { path: 'my-desk', name: 'my-desk', component: MyDeskView },
         { path: 'no-access', name: 'no-access', component: NoAccessView },
         { path: 'account/password', name: 'account-password', component: AccountPasswordView },
         { path: 'account/security', name: 'account-security', component: AccountSecurityView },
@@ -350,6 +352,19 @@ router.beforeEach(async (to, from) => {
   }
 
   const path = to.path.replace(/\/$/, '') || '/'
+  if (auth.deskOnly) {
+    const allowed =
+      path === '/' ||
+      path === '/my-desk' ||
+      path === '/account/password' ||
+      path === '/account/security' ||
+      path === '/no-access'
+    if (!allowed) return { name: 'my-desk' }
+    if (path === '/') return { name: 'my-desk' }
+  }
+  if ((path === '/my-desk' || path.startsWith('/my-desk/')) && !auth.canMyDesk) {
+    return { name: 'no-access' }
+  }
   const adminOnlyPrefixes = [
     '/tenants',
     '/trunks',

@@ -41,12 +41,24 @@ const showCommitButton = computed(() => {
   )
 })
 
+const shellTitle = computed(() => (auth.deskOnly ? 'My desk' : 'Admin'))
+
 const navGroups = computed(() => {
   const isAdmin = auth.isAdmin
   const canTenant = auth.canTenantPanels
   const canRec = auth.canRecordings
+  const deskOnly = auth.deskOnly
 
   const groups = []
+
+  if (auth.canMyDesk && !deskOnly) {
+    groups.push({
+      id: 'my-desk',
+      heading: 'My desk',
+      icon: 'phone',
+      links: [{ to: '/my-desk', label: 'My desk', icon: 'phone' }]
+    })
+  }
 
   if (isAdmin) {
     groups.push({
@@ -254,7 +266,7 @@ async function refreshGlobalsFqdnForTopBar() {
 
 onMounted(async () => {
   ensureCurrentGroupOpen()
-  if (auth.canAccessPanels) {
+  if (auth.canAccessPanels && !auth.deskOnly) {
     const { ensureFetched } = useHelp()
     await ensureFetched()
   }
@@ -327,9 +339,14 @@ useInactivityLogout(
       <BrandMark to="/" />
       <nav ref="sidebarRef" class="nav" @scroll.passive="onSidebarScroll">
         <template v-if="auth.canAccessPanels">
-          <router-link to="/" class="nav-link" active-class="active" exact-active-class="active">
+          <router-link
+            :to="auth.deskOnly ? '/my-desk' : '/'"
+            class="nav-link"
+            active-class="active"
+            exact-active-class="active"
+          >
             <NavIcon name="home" />
-            <span class="nav-link-label">Home</span>
+            <span class="nav-link-label">{{ auth.deskOnly ? 'My desk' : 'Home' }}</span>
           </router-link>
 
           <div v-for="group in navGroups" :key="group.id" class="nav-group">
@@ -396,7 +413,7 @@ useInactivityLogout(
     <div class="main">
       <header class="topbar">
         <div class="topbar-left">
-          <h1 class="logo">Admin</h1>
+          <h1 class="logo">{{ shellTitle }}</h1>
         </div>
         <div class="topbar-center">
           <SessionContextChips />

@@ -83,10 +83,26 @@ export const useAuthStore = defineStore('auth', {
       const a = state.user?.abilities ?? []
       return a.includes('admin') || a.includes('recordings')
     },
-    /** Any panel access (admin or tenant). Recordings-only is not enough for general panels. */
+    canDesk(state) {
+      const a = state.user?.abilities ?? []
+      return a.includes('desk')
+    },
+    /** Linked desk + (admin or desk ability). */
+    canMyDesk(state) {
+      const linked = Boolean(state.user?.extension_id || state.user?.desk?.id)
+      if (!linked) return false
+      const a = state.user?.abilities ?? []
+      return a.includes('admin') || a.includes('desk')
+    },
+    /** Desk-only login: Home is My desk; no tenant operator panels. */
+    deskOnly(state) {
+      const a = state.user?.abilities ?? []
+      return a.includes('desk') && !a.includes('admin') && !a.includes('tenant')
+    },
+    /** Any panel access (admin, tenant, or desk). Recordings-only is not enough for general panels. */
     canAccessPanels(state) {
       const a = state.user?.abilities ?? []
-      return a.includes('admin') || a.includes('tenant')
+      return a.includes('admin') || a.includes('tenant') || a.includes('desk')
     },
     /** Cluster shortuids/pkeys the user may work on (empty = admin / all). */
     allowedClusters(state) {
