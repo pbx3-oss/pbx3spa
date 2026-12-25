@@ -84,9 +84,6 @@ const sipPasswordRevealed = ref(false)
 /** Which SIP credential just copied (`user` | `passwd` | `registrar` | `provision`) — drives in-field checkmark. */
 const copiedSipKey = ref('')
 let copiedSipTimer = null
-const resetProvisionError = ref('')
-const resettingProvision = ref(false)
-const confirmResetProvisionOpen = ref(false)
 const provisionPreviewOpen = ref(false)
 const provisionPreviewLoading = ref(false)
 const provisionPreviewError = ref('')
@@ -656,31 +653,6 @@ async function copyProvisionUrl() {
   })
 }
 
-async function confirmResetProvision() {
-  resetProvisionError.value = ''
-  resettingProvision.value = true
-  try {
-    const data = await getApiClient().post(
-      `extensions/${encodeURIComponent(shortuid.value)}/reset-provision-state`,
-      {}
-    )
-    if (extension.value && data && typeof data === 'object') {
-      Object.assign(extension.value, data)
-    }
-    confirmResetProvisionOpen.value = false
-    toast.show('Provision state reset to Once — next phone GET will include secrets again.')
-  } catch (err) {
-    resetProvisionError.value = firstErrorMessage(err, 'Failed to reset provision state')
-  } finally {
-    resettingProvision.value = false
-  }
-}
-
-function cancelResetProvision() {
-  confirmResetProvisionOpen.value = false
-  resetProvisionError.value = ''
-}
-
 async function openProvisionPreview() {
   provisionPreviewError.value = ''
   provisionPreviewBody.value = ''
@@ -1105,16 +1077,6 @@ const panelTitleTenantSuffix = computed(() => {
                 hide-help
                 hint="Once = secrets on next GET only. Always = every GET (needed for some vendors). No = omit secrets."
               />
-              <div class="form-field readonly-identity provision-actions">
-                <button
-                  type="button"
-                  class="sip-regenerate-btn"
-                  :disabled="saving || resettingProvision || editSndcreds === 'Always'"
-                  @click="confirmResetProvisionOpen = true"
-                >
-                  Reset to Once
-                </button>
-              </div>
             </template>
             <FormSelect
               id="edit-cluster"
@@ -1370,49 +1332,6 @@ const panelTitleTenantSuffix = computed(() => {
 
     <Teleport to="body">
       <div
-        v-if="confirmResetProvisionOpen"
-        class="sip-modal-backdrop"
-        @click.self="cancelResetProvision"
-      >
-        <div
-          class="sip-modal"
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="reset-provision-title"
-        >
-          <h2 id="reset-provision-title" class="sip-modal-title">Reset provision state?</h2>
-          <div class="sip-modal-body">
-            <p>
-              Sets <strong>Provision credentials</strong> to <strong>Once</strong> so the next
-              successful config download includes SIP/admin secrets again (typical after a factory
-              reset). For phones that need secrets on every poll (e.g. Poly), choose
-              <strong>Always</strong> in the dropdown instead.
-            </p>
-            <p v-if="resetProvisionError" class="error">{{ resetProvisionError }}</p>
-          </div>
-          <div class="sip-modal-actions">
-            <button
-              type="button"
-              class="sip-modal-btn sip-modal-btn-cancel"
-              @click="cancelResetProvision"
-            >
-              Cancel
-            </button>
-            <button
-              type="button"
-              class="sip-modal-btn sip-modal-btn-confirm"
-              :disabled="resettingProvision"
-              @click="confirmResetProvision"
-            >
-              {{ resettingProvision ? 'Resetting…' : 'Reset to Once' }}
-            </button>
-          </div>
-        </div>
-      </div>
-    </Teleport>
-
-    <Teleport to="body">
-      <div
         v-if="provisionPreviewOpen"
         class="sip-modal-backdrop"
         @click.self="closeProvisionPreview"
@@ -1634,11 +1553,6 @@ const panelTitleTenantSuffix = computed(() => {
   justify-self: start;
   align-self: auto;
   height: 2.25rem;
-}
-.provision-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem;
 }
 .provision-preview-hint {
   margin: 0 0 0.75rem;
