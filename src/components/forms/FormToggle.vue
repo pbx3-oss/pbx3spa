@@ -46,6 +46,10 @@ const props = defineProps({
   hideHelp: {
     type: Boolean,
     default: false
+  },
+  disabled: {
+    type: Boolean,
+    default: false
   }
 })
 
@@ -59,6 +63,7 @@ const effectiveHelpPkey = computed(() =>
 const isChecked = computed(() => props.modelValue === props.yesValue)
 
 function handleChange(event) {
+  if (props.disabled) return
   emit('update:modelValue', event.target.checked ? props.yesValue : props.noValue)
 }
 </script>
@@ -71,7 +76,13 @@ function handleChange(event) {
     </label>
     <div class="form-field-input-wrapper">
       <label class="toggle-pill-ios" :aria-label="ariaLabel || label">
-        <input :id="id" type="checkbox" :checked="isChecked" @change="handleChange" />
+        <input
+          :id="id"
+          type="checkbox"
+          :checked="isChecked"
+          :disabled="disabled"
+          @change="handleChange"
+        />
         <span class="toggle-pill-track"><span class="toggle-pill-thumb"></span></span>
       </label>
       <p v-if="hint" class="form-field-hint">
@@ -111,6 +122,10 @@ function handleChange(event) {
   align-items: center;
   cursor: pointer;
   user-select: none;
+}
+
+.toggle-pill-ios:has(input:disabled) {
+  cursor: not-allowed;
 }
 
 .toggle-pill-ios input[type='checkbox'] {

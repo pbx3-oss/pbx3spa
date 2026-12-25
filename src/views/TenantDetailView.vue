@@ -11,6 +11,7 @@ import FormToggle from '@/components/forms/FormToggle.vue'
 import FormReadonly from '@/components/forms/FormReadonly.vue'
 import DeleteConfirmModal from '@/components/DeleteConfirmModal.vue'
 import PanelBackLink from '@/components/PanelBackLink.vue'
+import DetailActiveStatusBar from '@/components/DetailActiveStatusBar.vue'
 import FieldHelpIcon from '@/components/FieldHelpIcon.vue'
 import {
   ADVANCED_KEYS,
@@ -369,7 +370,22 @@ async function confirmAndDelete() {
 <template>
   <div class="detail-view" @input="markDirty" @change="markDirty">
     <PanelBackLink :to="{ name: 'tenants' }" label="Tenants">
-      <h1>{{ tenantHeading }}</h1>
+      <div class="detail-panel-head">
+        <div class="detail-title-status-row">
+          <h1 class="detail-panel-title">{{ tenantHeading }}</h1>
+          <DetailActiveStatusBar
+            v-if="tenant"
+            v-model="editActive"
+            :readonly="isReadOnly('active')"
+            :disabled="isDefault"
+            toggle-id="edit-tenant-active"
+          />
+        </div>
+        <p v-if="tenant && editActive === 'NO'" class="detail-active-inactive-hint" role="status">
+          Inactive tenants are skipped when configuration is generated until you activate this
+          record and commit the change.
+        </p>
+      </div>
     </PanelBackLink>
 
     <p v-if="loading" class="loading">Loading…</p>
@@ -461,22 +477,6 @@ async function confirmAndDelete() {
               label="Description"
               type="text"
               placeholder="Short description"
-            />
-            <FormReadonly
-              v-if="isDefault"
-              id="edit-identity-active"
-              label="Active"
-              help-pkey="active"
-              value="YES"
-            />
-            <FormToggle
-              v-else
-              id="edit-identity-active"
-              v-model="editActive"
-              label="Active"
-              help-pkey="active"
-              yes-value="YES"
-              no-value="NO"
             />
             <FormField
               id="edit-identity-clusterclid"
