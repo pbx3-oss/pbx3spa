@@ -456,6 +456,23 @@ function onKeydown(e) {
         />
       </div>
 
+      <h2 class="detail-heading">Voicemail</h2>
+      <div class="form-fields">
+        <FormField
+          id="dvrvmail"
+          v-model="dvrvmail"
+          label="Voicemail box"
+          type="text"
+          placeholder="Extension pkey for voicemail"
+        />
+        <FormField
+          id="vmailfwd"
+          v-model="vmailfwd"
+          label="Voicemail forward (email)"
+          type="email"
+        />
+      </div>
+
       <h2 class="detail-heading">Advanced</h2>
       <div class="form-fields">
         <FormSegmentedPill
@@ -522,19 +539,6 @@ function onKeydown(e) {
           v-model="protocol"
           label="Protocol (IP version)"
           :options="['IPV4', 'IPV6']"
-        />
-        <FormField
-          id="dvrvmail"
-          v-model="dvrvmail"
-          label="Voicemail box"
-          type="text"
-          placeholder="Extension pkey for voicemail"
-        />
-        <FormField
-          id="vmailfwd"
-          v-model="vmailfwd"
-          label="Voicemail forward (email)"
-          type="email"
         />
       </div>
 

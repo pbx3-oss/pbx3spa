@@ -781,55 +781,37 @@ const panelTitleTenantSuffix = computed(() => {
                 {{ deleting ? 'Deleting…' : 'Delete' }}
               </button>
             </div>
-            <button
-              type="button"
-              class="line-test-open-btn"
-              @click="goLineQualityTest"
-            >
-              Line quality test
-            </button>
+            <div class="edit-actions-end">
+              <button
+                v-if="canPhoneNotify"
+                type="button"
+                class="secondary"
+                :disabled="!!actionBusy || !phoneRegistered"
+                :title="phoneRegistered ? 'Reboot the registered desk' : 'Phone is not registered'"
+                @click="confirmNotifyOpen = true"
+              >
+                Reboot
+              </button>
+              <button
+                v-if="canPhoneNotify"
+                type="button"
+                class="secondary"
+                :disabled="!!actionBusy || !phoneRegistered"
+                :title="phoneRegistered ? 'Ask the phone to fetch its config' : 'Phone is not registered'"
+                @click="confirmSyncOpen = true"
+              >
+                Sync
+              </button>
+              <button
+                type="button"
+                class="line-test-open-btn"
+                @click="goLineQualityTest"
+              >
+                Line quality test
+              </button>
+            </div>
           </div>
-      <p v-if="actionError" class="error" role="alert">{{ actionError }}</p>
-      <div class="phone-admin-actions">
-        <button
-          v-if="canPhoneNotify"
-          type="button"
-          class="sip-action-btn"
-          :disabled="!!actionBusy || !phoneRegistered"
-          :title="phoneRegistered ? 'Reboot the registered desk' : 'Phone is not registered'"
-          @click="confirmNotifyOpen = true"
-        >
-          Reboot
-        </button>
-        <button
-          v-if="canPhoneNotify"
-          type="button"
-          class="sip-action-btn"
-          :disabled="!!actionBusy || !phoneRegistered"
-          :title="phoneRegistered ? 'Ask the phone to fetch its config' : 'Phone is not registered'"
-          @click="confirmSyncOpen = true"
-        >
-          Sync
-        </button>
-        <button
-          v-if="hasMailbox"
-          type="button"
-          class="sip-action-btn"
-          :disabled="!!actionBusy"
-          @click="confirmVdeleteOpen = true"
-        >
-          Delete voicemail
-        </button>
-        <button
-          v-if="hasMailbox"
-          type="button"
-          class="sip-action-btn"
-          :disabled="!!actionBusy"
-          @click="confirmVresetOpen = true"
-        >
-          Reset voicemail PIN
-        </button>
-      </div>
+          <p v-if="actionError" class="error" role="alert">{{ actionError }}</p>
 
           <h2 class="detail-heading">Identity</h2>
           <div class="form-fields">
@@ -1141,6 +1123,42 @@ const panelTitleTenantSuffix = computed(() => {
             />
           </div>
 
+          <h2 class="detail-heading">Voicemail</h2>
+          <div class="form-fields">
+            <FormField
+              id="edit-dvrvmail"
+              v-model="editDvrvmail"
+              label="Voicemail box"
+              type="text"
+            />
+            <FormField
+              id="edit-vmailfwd"
+              v-model="editVmailfwd"
+              label="Voicemail forward (email)"
+              type="email"
+            />
+          </div>
+          <div v-if="hasMailbox" class="voicemail-admin-actions">
+            <div class="voicemail-admin-actions-row">
+              <button
+                type="button"
+                class="ext-panel-btn"
+                :disabled="!!actionBusy"
+                @click="confirmVdeleteOpen = true"
+              >
+                Delete voicemail
+              </button>
+              <button
+                type="button"
+                class="ext-panel-btn"
+                :disabled="!!actionBusy"
+                @click="confirmVresetOpen = true"
+              >
+                Reset voicemail PIN
+              </button>
+            </div>
+          </div>
+
           <h2 class="detail-heading">Advanced</h2>
           <div class="form-fields">
             <FormSegmentedPill
@@ -1216,18 +1234,6 @@ const panelTitleTenantSuffix = computed(() => {
               v-model="editProtocol"
               label="Protocol (IP version)"
               :options="['IPV4', 'IPV6']"
-            />
-            <FormField
-              id="edit-dvrvmail"
-              v-model="editDvrvmail"
-              label="Voicemail box"
-              type="text"
-            />
-            <FormField
-              id="edit-vmailfwd"
-              v-model="editVmailfwd"
-              label="Voicemail forward (email)"
-              type="email"
             />
             <FormField
               v-if="auth.isAdmin"
@@ -1605,17 +1611,50 @@ const panelTitleTenantSuffix = computed(() => {
   flex-wrap: wrap;
   gap: 0.75rem 1rem;
 }
-.edit-actions-main {
+.edit-actions-main,
+.edit-actions-end {
   display: flex;
   flex-wrap: wrap;
   gap: 0.5rem;
   align-items: center;
 }
-.phone-admin-actions {
+.edit-actions-end {
+  margin-left: auto;
+}
+.voicemail-admin-actions {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 2fr;
+  gap: 0.375rem 1rem;
+  margin: 0.25rem 0 0.75rem;
+}
+.voicemail-admin-actions-row {
+  grid-column: 2;
   display: flex;
   flex-wrap: wrap;
   gap: 0.5rem;
-  margin: 0.75rem 0 0.25rem;
+}
+.ext-panel-btn {
+  box-sizing: border-box;
+  padding: 0.375rem 0.75rem;
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: #64748b;
+  background: transparent;
+  border: 1px solid #e2e8f0;
+  border-radius: 0.375rem;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.ext-panel-btn:hover:not(:disabled) {
+  background: #f1f5f9;
+}
+.ext-panel-btn:focus-visible {
+  outline: 2px solid #93c5fd;
+  outline-offset: 2px;
+}
+.ext-panel-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
 }
 .edit-actions button {
   padding: 0.375rem 0.75rem;
@@ -1638,8 +1677,12 @@ const panelTitleTenantSuffix = computed(() => {
   background: transparent;
   border: 1px solid #e2e8f0;
 }
-.edit-actions button.secondary:hover {
+.edit-actions button.secondary:hover:not(:disabled) {
   background: #f1f5f9;
+}
+.edit-actions button.secondary:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
 }
 .edit-actions button.action-delete {
   color: #fff;
@@ -1654,7 +1697,6 @@ const panelTitleTenantSuffix = computed(() => {
   cursor: not-allowed;
 }
 .line-test-open-btn {
-  margin-left: auto;
   padding: 0.375rem 0.75rem;
   font-size: 0.875rem;
   font-weight: 500;
