@@ -1737,27 +1737,22 @@ const panelTitleTenantSuffix = computed(() => {
   opacity: 0.7;
   cursor: not-allowed;
 }
-/* Diagnostic tool — violet (pops vs blue Save / red Delete; RG-colorblind friendly). */
 .line-test-open-btn {
   margin-left: auto;
-  padding: 0.45rem 1rem;
-  font-size: 0.9rem;
-  font-weight: 650;
-  letter-spacing: 0.01em;
-  color: #fff;
-  background: #6d28d9;
-  border: 1px solid #5b21b6;
-  border-radius: 0.4rem;
-  box-shadow: 0 1px 2px rgba(91, 33, 182, 0.35);
+  padding: 0.375rem 0.75rem;
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: #64748b;
+  background: transparent;
+  border: 1px solid #e2e8f0;
+  border-radius: 0.375rem;
   cursor: pointer;
 }
 .line-test-open-btn:hover {
-  background: #7c3aed;
-  border-color: #6d28d9;
-  box-shadow: 0 2px 8px rgba(109, 40, 217, 0.4);
+  background: #f1f5f9;
 }
 .line-test-open-btn:focus-visible {
-  outline: 2px solid #a78bfa;
+  outline: 2px solid #93c5fd;
   outline-offset: 2px;
 }
 
