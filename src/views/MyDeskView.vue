@@ -8,6 +8,7 @@ import FormToggle from '@/components/forms/FormToggle.vue'
 import ListLoadingState from '@/components/ListLoadingState.vue'
 import NavIcon from '@/components/NavIcon.vue'
 import { formatCdrCalldate } from '@/utils/formatCdrCalldate'
+import { applyMyDeskForm, isMyDeskDndSentinel, myDeskSaveBody } from '@/utils/myDeskForm'
 
 const toast = useToastStore()
 const loading = ref(true)
@@ -59,23 +60,19 @@ const deskLabel = computed(() => {
 })
 
 function isDndSentinel(value) {
-  const d = desk.value?.desk
-  const v = String(value ?? '').trim()
-  if (!v || !d) return false
-  return v === String(d.shortuid || '') || v === String(d.pkey || '')
+  return isMyDeskDndSentinel(value, desk.value?.desk)
 }
 
 function applyDesk(payload) {
   desk.value = payload
-  const nextDnd = Boolean(payload?.dnd)
-  const nextCfim = payload?.cfim ?? ''
-  cfim.value = nextDnd || isDndSentinel(nextCfim) ? '' : nextCfim
-  cfbs.value = payload?.cfbs ?? ''
-  ringdelay.value = payload?.ringdelay != null ? String(payload.ringdelay) : ''
-  dnd.value = nextDnd
-  cellphone.value = payload?.cellphone ?? ''
-  celltwin.value = String(cellphone.value).trim() ? payload?.celltwin || 'OFF' : 'OFF'
-  vmailfwd.value = payload?.vmailfwd ?? ''
+  const form = applyMyDeskForm(payload)
+  cfim.value = form.cfim
+  cfbs.value = form.cfbs
+  ringdelay.value = form.ringdelay
+  dnd.value = form.dnd
+  cellphone.value = form.cellphone
+  celltwin.value = form.celltwin
+  vmailfwd.value = form.vmailfwd
 }
 
 async function loadDesk() {
@@ -94,18 +91,18 @@ async function saveDesk() {
   saveError.value = ''
   saving.value = true
   try {
-    const body = {
-      dnd: dnd.value,
-      cfbs: cfbs.value.trim() || null,
-      ringdelay: ringdelay.value === '' ? null : Number.parseInt(ringdelay.value, 10),
-      cellphone: cellphone.value.trim() || null,
-      celltwin: hasCellphone.value ? celltwin.value : 'OFF',
-      vmailfwd: vmailfwd.value.trim() || null
-    }
-    if (!dnd.value) {
-      const nextCfim = cfim.value.trim()
-      body.cfim = !nextCfim || isDndSentinel(nextCfim) ? null : nextCfim
-    }
+    const body = myDeskSaveBody(
+      {
+        dnd: dnd.value,
+        cfim: cfim.value,
+        cfbs: cfbs.value,
+        ringdelay: ringdelay.value,
+        cellphone: cellphone.value,
+        celltwin: celltwin.value,
+        vmailfwd: vmailfwd.value
+      },
+      desk.value?.desk
+    )
     applyDesk(await getApiClient().put('my-desk', body))
     toast.show('My desk saved')
   } catch (err) {
