@@ -52,7 +52,7 @@
       </button>
       <button
         type="button"
-        class="clear-btn"
+        class="refresh-btn"
         title="Reload from server"
         :disabled="loading"
         @click="loadRecordings"
@@ -558,6 +558,30 @@ input[type='date'].filter-input::-webkit-datetime-edit {
 }
 
 .clear-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.refresh-btn {
+  box-sizing: border-box;
+  height: 2.5rem;
+  padding: 0.5rem 0.75rem;
+  font-size: 0.9375rem;
+  font-weight: 500;
+  border-radius: 0.375rem;
+  border: 1px solid #2563eb;
+  background: #2563eb;
+  color: #fff;
+  cursor: pointer;
+  font-family: inherit;
+}
+
+.refresh-btn:hover:not(:disabled) {
+  background: #1d4ed8;
+  border-color: #1d4ed8;
+}
+
+.refresh-btn:disabled {
   opacity: 0.6;
   cursor: not-allowed;
 }

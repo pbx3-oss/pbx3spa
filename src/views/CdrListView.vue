@@ -212,7 +212,7 @@ onBeforeUnmount(clearFilterTimer)
       >
         Clear
       </button>
-      <button type="button" class="clear-btn" :disabled="loading" @click="loadCdr">Refresh</button>
+      <button type="button" class="refresh-btn" :disabled="loading" @click="loadCdr">Refresh</button>
     </div>
 
     <div v-if="loading" class="loading">Loading CDR…</div>
@@ -330,6 +330,25 @@ input[type='date'].filter-input::-webkit-datetime-edit {
   background: #f1f5f9;
 }
 .clear-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.refresh-btn {
+  box-sizing: border-box;
+  height: 2.5rem;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid #2563eb;
+  border-radius: 0.375rem;
+  background: #2563eb;
+  color: #fff;
+  cursor: pointer;
+  font-size: 0.9rem;
+}
+.refresh-btn:hover:not(:disabled) {
+  background: #1d4ed8;
+  border-color: #1d4ed8;
+}
+.refresh-btn:disabled {
   opacity: 0.5;
   cursor: not-allowed;
 }

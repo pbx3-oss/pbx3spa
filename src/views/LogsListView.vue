@@ -328,7 +328,7 @@ onMounted(async () => {
           >
             {{ sipBusy ? 'Stopping…' : 'Stop SIP debug' }}
           </button>
-          <button type="button" class="btn btn-secondary" :disabled="sipBusy" @click="loadSipStatus">
+          <button type="button" class="btn btn-primary" :disabled="sipBusy" @click="loadSipStatus">
             Refresh
           </button>
         </div>
@@ -407,7 +407,7 @@ onMounted(async () => {
             :options="ARCHIVE_CLASSES"
           />
         </label>
-        <button type="button" class="btn btn-secondary" :disabled="archiveLoading" @click="loadArchive">
+        <button type="button" class="btn btn-primary" :disabled="archiveLoading" @click="loadArchive">
           Refresh
         </button>
       </p>
@@ -545,9 +545,6 @@ onMounted(async () => {
 }
 .btn.sip-stop-btn:hover:not(:disabled) {
   background: #991b1b;
-}
-.btn.btn-secondary:hover:not(:disabled) {
-  background: #f1f5f9;
 }
 .section-heading {
   margin: 0 0 0.5rem;
