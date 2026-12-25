@@ -563,13 +563,13 @@ onMounted(fetchSysglobal)
 }
 
 .btn-primary {
-  background-color: #3b82f6;
+  background-color: #2563eb;
   color: white;
   border: none;
 }
 
 .btn-primary:hover:not(:disabled) {
-  background-color: #2563eb;
+  background-color: #1d4ed8;
 }
 
 .btn-secondary {
