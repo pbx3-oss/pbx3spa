@@ -1,6 +1,6 @@
 # Instance user privileges (requirements)
 
-**Status:** **P1–P4 done** (2026-07-22) — API route split + cluster scope + SPA nav/guards/password/create-user; **P4** portable users travel as `portable_users.json` in tenant export/import (`PortableUserMobility`). **Mini-project (2026-12-23):** users, authorization, and privileges are **out of sail65 / 0y harmonization**. Remaining identity work lives here, not in the panel-gap audit. **Nav matrix refresh (2026-12-24):** post-July panels assigned to the slim `admin` / `tenant` / `recordings` gates; **Provision streams** = `tenant` (Customer CRUD); **`admin` is a superset** and can modify those Customer streams for any tenant; tenant **Extensions** keep provision / reboot / sync controls. **Desk link (2026-12-24):** optional, one-to-one, FK **`ipphone.id`**; first consumer is **desk-user self-service**. **0ad shipped (2026-12-24):** ability **`desk`**, Users desk link, and My desk self-service on **`main`**.
+**Status:** **P1–P4 done** (2026-07-22) — API route split + cluster scope + SPA nav/guards/password/create-user; **P4** portable users travel as `portable_users.json` in tenant export/import (`PortableUserMobility`). **Mini-project (2026-12-23):** users, authorization, and privileges are **out of sail65 / 0y harmonization**. Remaining identity work lives here, not in the panel-gap audit. **Nav matrix refresh (2026-12-24):** post-July panels assigned to the slim `admin` / `tenant` / `recordings` gates; **Provision streams** = `tenant` (Customer CRUD); **`admin` is a superset** and can modify those Customer streams for any tenant; tenant **Extensions** keep provision / reboot / sync controls. **Desk link (2026-12-24):** optional, one-to-one, FK **`ipphone.id`**; first consumer is **desk-user self-service**. **0ad shipped (2026-12-24):** ability **`desk`**, Users desk link, and My desk self-service on **`main`**. **My desk pills (2026-12-24):** DND and Cell twin use FormToggle; Cell twin hidden/OFF when Cell phone is empty.
 **Plane:** Instance Sanctum (`pbx3api` + `pbx3spa`) — **not** Gatekeeper `fleet_*` (Rule 10).  
 **Related:** **`ADMIN_PANELS_AND_PERMISSIONS.md`** (pattern); **`PERMISSIONS_MINIMAL_DEPLOY_PLAN.md`** (Phase 0 done); **`AUTH_PATTERNS.md`**; **`TRUNK_ROUTE_MULTITENANCY.md`** (pipes vs policy); tenant mobility / `TenantMobilityService` + `PortableUserMobility`; **`FLEET_AUTH_COOKIE_SSO.md`** (fleet abilities separate).  
 **Ship rule:** **pbx3api + pbx3spa together** (SPA Phase F is this track — do not implement SPA alone).
@@ -236,7 +236,7 @@ sail65 keyed a login user by **extension number** (`User.pkey` = `User.extension
 | Topic | Lock |
 |-------|------|
 | Ability / surface | **`desk`** on the same SPA. Home = **My desk** |
-| My desk fields | CFIM / CFBS / ring delay; DND; cell phone + cell twin; voicemail email forward; change own voicemail PIN; reboot / sync own registered desk |
+| My desk fields | CFIM / CFBS / ring delay; DND; cell phone + cell twin; voicemail email forward; change own voicemail PIN; reboot / sync own registered desk. DND and Cell twin use FormToggle pills; Cell twin is hidden and saved OFF when Cell phone is empty |
 | Own-desk recordings grant | Travels with **`desk`**. Does **not** require `recordings`. Tenant-wide Recordings panel stays `recordings` |
 | Voicemail list | One list of the linked mailbox. **New** = `INBOX` (unopened); **Old** = `Old` (opened). **Play**, **Download**, and **Delete** are row actions. No separate message screen. Own mailbox only |
 | Play voicemail | Marks New → Old (same as phone listen). MWI follows |
@@ -344,4 +344,4 @@ P5 (headroom / login homing) stays as written. This mini-project owns the desk F
 
 ---
 
-*Last updated: 2026-12-24 — 0ad desk-user self-service merged to **`main`**: `users.extension_id`, `desk` ability, Users Create/Edit desk link, My desk self-service API + SPA.*
+*Last updated: 2026-12-24 — My desk DND and Cell twin FormToggle pills on **`main`** (spa **#35**). 0ad desk-user self-service already on **`main`**: `users.extension_id`, `desk` ability, Users Create/Edit desk link, My desk self-service API + SPA.*
