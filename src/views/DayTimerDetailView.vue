@@ -16,7 +16,7 @@ import PanelBackLink from '@/components/PanelBackLink.vue'
 import DetailActiveStatusBar from '@/components/DetailActiveStatusBar.vue'
 import { COMMON_SCHEDULE_MODES, validateScheduleMode, validateSchedulePriority, validateDayOfWeek, normalizeDayOfWeek, dayOfWeekLabel } from '@/utils/validation'
 import { useUnsavedForm } from '@/composables/useUnsavedForm'
-import { refreshCommitStatusUi } from '@/utils/commitStatus'
+import { notifyConfigSaved } from '@/utils/commitStatus'
 const route = useRoute()
 const router = useRouter()
 const toast = useToastStore()
@@ -329,8 +329,7 @@ async function saveEdit(e) {
     await getApiClient().put(`daytimers/${encodeURIComponent(shortuid.value)}`, body)
     await fetchDaytimer()
     await fetchModeSuggestionSources()
-    toast.show('Day timer saved')
-    refreshCommitStatusUi()
+    notifyConfigSaved(toast, 'Day timer saved')
   } catch (err) {
     saveError.value = firstErrorMessage(err, 'Failed to update Day timer')
   } finally {
@@ -352,8 +351,7 @@ async function confirmAndDelete() {
   deleting.value = true
   try {
     await getApiClient().delete(`daytimers/${encodeURIComponent(shortuid.value)}`)
-    toast.show('Day timer deleted')
-    refreshCommitStatusUi()
+    notifyConfigSaved(toast, 'Day timer deleted')
     router.push({ name: 'daytimers' })
   } catch (err) {
     deleteError.value = firstErrorMessage(err, 'Failed to delete Day timer')

@@ -9,7 +9,7 @@ import { firstErrorMessage } from '@/utils/formErrors'
 import DeleteConfirmModal from '@/components/DeleteConfirmModal.vue'
 import ListLoadingState from '@/components/ListLoadingState.vue'
 import { exportListToCsv } from '@/utils/exportCsv'
-import { refreshCommitStatusUi } from '@/utils/commitStatus'
+import { notifyConfigSaved } from '@/utils/commitStatus'
 
 const { filterText } = useStickyFilter('routeprofiles')
 const toast = useToastStore()
@@ -154,8 +154,7 @@ async function confirmAndDelete(shortuid) {
   try {
     await getApiClient().delete(`routeprofiles/${encodeURIComponent(shortuid)}`)
     await load()
-    toast.show('Route profile deleted')
-    refreshCommitStatusUi()
+    notifyConfigSaved(toast, 'Route profile deleted')
   } catch (err) {
     deleteError.value = firstErrorMessage(err, 'Failed to delete Route profile')
   } finally {
@@ -169,9 +168,9 @@ onMounted(load)
 
 <template>
   <div class="list-view">
-    <div class="list-header">
+    <header class="list-header">
       <h1>Route profiles</h1>
-      <div class="header-actions">
+      <p class="toolbar">
         <router-link :to="{ name: 'routeprofile-create' }" class="add-btn">Create</router-link>
         <button
           type="button"
@@ -189,21 +188,19 @@ onMounted(load)
         >
           {{ exportPdfLoading ? 'Exporting…' : 'Export PDF' }}
         </button>
-      </div>
-    </div>
-    <div class="toolbar">
-      <input
-        v-model="filterText"
-        type="search"
-        autocomplete="off"
-        autocapitalize="off"
-        autocorrect="off"
-        spellcheck="false"
-        class="filter-input"
-        placeholder="Filter…"
-        aria-label="Filter Route profiles"
-      />
-    </div>
+        <input
+          v-model="filterText"
+          type="search"
+          autocomplete="off"
+          autocapitalize="off"
+          autocorrect="off"
+          spellcheck="false"
+          class="filter-input"
+          placeholder="Filter by name, tenant, or UID"
+          aria-label="Filter Route profiles"
+        />
+      </p>
+    </header>
 
     <div
       v-if="loading || error || deleteError || profiles.length === 0"
@@ -294,41 +291,46 @@ onMounted(load)
 
 <style scoped>
 .list-view {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
   max-width: 72rem;
 }
 .list-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 1rem;
-  margin-bottom: 0.75rem;
+  margin: 0;
 }
 .list-header h1 {
   margin: 0;
   font-size: 1.35rem;
 }
+.toolbar {
+  margin: 0.75rem 0 0 0;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.75rem;
+}
 .add-btn {
   display: inline-block;
-  padding: 0.4rem 0.85rem;
-  background: var(--color-accent, #2563eb);
+  padding: 0.5rem 1rem;
+  background: #2563eb;
   color: #fff;
-  border-radius: 0.35rem;
+  border-radius: 0.375rem;
   text-decoration: none;
-  font-size: 0.9rem;
+  font-size: 0.9375rem;
+  font-weight: 500;
 }
-.header-actions {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
+.add-btn:hover {
+  background: #1d4ed8;
 }
 .export-btn {
-  padding: 0.4rem 0.85rem;
-  font-size: 0.9rem;
+  padding: 0.5rem 1rem;
+  font-size: 0.9375rem;
   font-weight: 500;
   color: #475569;
   background: #fff;
   border: 1px solid #e2e8f0;
-  border-radius: 0.35rem;
+  border-radius: 0.375rem;
   cursor: pointer;
 }
 .export-btn:hover:not(:disabled) {
@@ -339,14 +341,16 @@ onMounted(load)
   opacity: 0.6;
   cursor: not-allowed;
 }
-.toolbar {
-  margin-bottom: 0.75rem;
-}
 .filter-input {
-  width: min(100%, 20rem);
-  padding: 0.4rem 0.6rem;
-  border: 1px solid var(--color-border, #ccc);
-  border-radius: 0.3rem;
+  padding: 0.5rem 0.75rem;
+  font-size: 0.9375rem;
+  border: 1px solid #e2e8f0;
+  border-radius: 0.375rem;
+  min-width: 16rem;
+}
+.filter-input:focus {
+  outline: none;
+  border-color: #2563eb;
 }
 .empty,
 .error,
@@ -383,7 +387,6 @@ onMounted(load)
   font-size: 0.7em;
 }
 .cell-immutable {
-  font-family: ui-monospace, monospace;
   font-size: 0.85em;
 }
 .cell-link {

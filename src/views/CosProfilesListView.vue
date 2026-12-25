@@ -10,7 +10,7 @@ import ListActiveChip from '@/components/ListActiveChip.vue'
 import DeleteConfirmModal from '@/components/DeleteConfirmModal.vue'
 import ListLoadingState from '@/components/ListLoadingState.vue'
 import { exportListToCsv } from '@/utils/exportCsv'
-import { refreshCommitStatusUi } from '@/utils/commitStatus'
+import { notifyConfigSaved } from '@/utils/commitStatus'
 
 const { filterText } = useStickyFilter('cosprofiles')
 const toast = useToastStore()
@@ -149,8 +149,7 @@ async function confirmAndDelete(shortuid) {
   try {
     await getApiClient().delete(`cosprofiles/${encodeURIComponent(shortuid)}`)
     await loadProfiles()
-    toast.show('CoS profile deleted')
-    refreshCommitStatusUi()
+    notifyConfigSaved(toast, 'CoS profile deleted')
   } catch (err) {
     deleteError.value = firstErrorMessage(err, 'Failed to delete CoS profile')
   } finally {
@@ -229,10 +228,40 @@ onMounted(loadProfiles)
               Description
             </th>
             <th class="th-actions" title="Edit">
-              <span class="action-icon" aria-hidden="true">✎</span>
+              <span class="action-icon" aria-hidden="true"
+                ><svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  width="1em"
+                  height="1em"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                >
+                  <path d="M17 3a2.85 2.85 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z" /></svg
+              ></span>
             </th>
             <th class="th-actions" title="Delete">
-              <span class="action-icon" aria-hidden="true">⌫</span>
+              <span class="action-icon" aria-hidden="true"
+                ><svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  width="1em"
+                  height="1em"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                >
+                  <path d="M3 6h18" />
+                  <path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6" />
+                  <path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2" />
+                  <line x1="10" x2="10" y1="11" y2="17" />
+                  <line x1="14" x2="14" y1="11" y2="17" /></svg
+              ></span>
             </th>
           </tr>
         </thead>
@@ -257,21 +286,75 @@ onMounted(loadProfiles)
               <router-link
                 v-if="p.shortuid"
                 :to="{ name: 'cosprofile-detail', params: { shortuid: p.shortuid } }"
-                class="cell-link"
+                class="cell-link cell-link-icon"
                 title="Edit"
-                >Edit</router-link
+                aria-label="Edit"
               >
+                <span class="action-icon" aria-hidden="true"
+                  ><svg
+                    xmlns="http://www.w3.org/2000/svg"
+                    width="1em"
+                    height="1em"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                  >
+                    <path d="M17 3a2.85 2.85 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z" /></svg
+                ></span>
+              </router-link>
               <span v-else class="muted">—</span>
             </td>
             <td>
               <button
                 v-if="p.shortuid"
                 type="button"
-                class="cell-link cell-link-delete"
+                class="cell-link cell-link-delete cell-link-icon"
+                :title="deletingShortuid === p.shortuid ? 'Deleting…' : 'Delete'"
+                :aria-label="deletingShortuid === p.shortuid ? 'Deleting…' : 'Delete'"
                 :disabled="deletingShortuid === p.shortuid"
                 @click="askConfirmDelete(p.shortuid)"
               >
-                {{ deletingShortuid === p.shortuid ? '…' : 'Delete' }}
+                <span
+                  v-if="deletingShortuid === p.shortuid"
+                  class="action-icon action-icon-spin"
+                  aria-hidden="true"
+                  ><svg
+                    xmlns="http://www.w3.org/2000/svg"
+                    width="1em"
+                    height="1em"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                  >
+                    <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
+                    <path d="M3 3v5h5" />
+                    <path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16" />
+                    <path d="M16 21h5v-5" /></svg
+                ></span>
+                <span v-else class="action-icon" aria-hidden="true"
+                  ><svg
+                    xmlns="http://www.w3.org/2000/svg"
+                    width="1em"
+                    height="1em"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                  >
+                    <path d="M3 6h18" />
+                    <path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6" />
+                    <path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2" />
+                    <line x1="10" x2="10" y1="11" y2="17" />
+                    <line x1="14" x2="14" y1="11" y2="17" /></svg
+                ></span>
               </button>
               <span v-else class="muted">—</span>
             </td>
@@ -397,7 +480,19 @@ onMounted(loadProfiles)
   color: #64748b;
 }
 .th-actions {
+  cursor: default;
   white-space: nowrap;
+}
+.th-actions .action-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: #64748b;
+}
+.action-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
 }
 .cell-link {
   color: #2563eb;
@@ -408,8 +503,22 @@ onMounted(loadProfiles)
   font: inherit;
   cursor: pointer;
 }
+.cell-link-icon {
+  padding: 0.25rem;
+}
+.cell-link-icon .action-icon {
+  color: inherit;
+}
 .cell-link-delete {
   color: #dc2626;
+}
+.action-icon-spin {
+  animation: action-spin 0.8s linear infinite;
+}
+@keyframes action-spin {
+  to {
+    transform: rotate(360deg);
+  }
 }
 .table tbody tr:hover {
   background: #f8fafc;

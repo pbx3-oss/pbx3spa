@@ -12,7 +12,7 @@ import ListLoadingState from '@/components/ListLoadingState.vue'
 import ListViewMeta from '@/components/ListViewMeta.vue'
 import ListActiveChip from '@/components/ListActiveChip.vue'
 import { countActiveRows } from '@/utils/listActive'
-import { refreshCommitStatusUi } from '@/utils/commitStatus'
+import { notifyConfigSaved } from '@/utils/commitStatus'
 
 const { filterText } = useStickyFilter('queues')
 const toast = useToastStore()
@@ -186,8 +186,7 @@ async function confirmAndDelete(shortuid) {
   try {
     await getApiClient().delete(`queues/${encodeURIComponent(shortuid)}`)
     await loadQueues()
-    toast.show(`Queue deleted`)
-    refreshCommitStatusUi()
+    notifyConfigSaved(toast, `Queue deleted`)
   } catch (err) {
     deleteError.value = firstErrorMessage(err, 'Failed to delete queue')
   } finally {

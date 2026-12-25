@@ -1,10 +1,11 @@
 <script setup>
-import { ref, computed, onMounted, watch } from 'vue'
+import { ref, computed, onMounted, onBeforeUnmount, watch } from 'vue'
 import { getApiClient } from '@/api/client'
 import { useStickyFilter } from '@/composables/useStickyFilter'
 import { firstErrorMessage } from '@/utils/formErrors'
 import { formatCdrCalldate } from '@/utils/formatCdrCalldate'
 import { timezoneLabel } from '@/utils/timezoneLabels'
+import FormSelect from '@/components/forms/FormSelect.vue'
 
 const { filterText: filterSearch } = useStickyFilter('cdr-search')
 const filterFrom = ref('')
@@ -21,7 +22,7 @@ const error = ref('')
 const limit = ref(100)
 const offset = ref(0)
 
-const DISPOSITIONS = ['', 'ANSWERED', 'NO ANSWER', 'BUSY', 'FAILED', 'CONGESTION']
+const DISPOSITIONS = ['ANSWERED', 'NO ANSWER', 'BUSY', 'FAILED', 'CONGESTION']
 
 const tzHint = computed(() => timezoneLabel(siteTimezone.value) || siteTimezone.value)
 
@@ -48,13 +49,25 @@ const pageLabel = computed(() => {
 const canPrev = computed(() => offset.value > 0)
 const canNext = computed(() => offset.value + rows.value.length < total.value)
 
+let filterTimer = null
+let skipFilterWatch = false
+
+function clearFilterTimer() {
+  if (filterTimer) {
+    clearTimeout(filterTimer)
+    filterTimer = null
+  }
+}
+
 function clearFilters() {
+  skipFilterWatch = true
   filterFrom.value = ''
   filterTo.value = ''
   filterAccount.value = ''
   filterDisposition.value = ''
   filterSearch.value = ''
-  offset.value = 0
+  skipFilterWatch = false
+  applyFiltersNow()
 }
 
 async function loadCdr() {
@@ -99,16 +112,38 @@ function nextPage() {
   offset.value = offset.value + limit.value
 }
 
-function applyFilters() {
-  offset.value = 0
+function reloadFiltered() {
+  if (offset.value !== 0) {
+    offset.value = 0
+    return
+  }
   loadCdr()
+}
+
+function scheduleReload() {
+  if (skipFilterWatch) return
+  clearFilterTimer()
+  filterTimer = setTimeout(() => {
+    filterTimer = null
+    reloadFiltered()
+  }, 300)
+}
+
+function applyFiltersNow() {
+  clearFilterTimer()
+  reloadFiltered()
 }
 
 watch([offset], () => {
   loadCdr()
 })
 
+watch([filterFrom, filterTo, filterAccount, filterDisposition, filterSearch], scheduleReload, {
+  flush: 'sync'
+})
+
 onMounted(loadCdr)
+onBeforeUnmount(clearFilterTimer)
 </script>
 
 <template>
@@ -140,7 +175,7 @@ onMounted(loadCdr)
           autocorrect="off"
           spellcheck="false"
           placeholder="clid, src, dst, uniqueid, account"
-          @keydown.enter="applyFilters"
+          @keydown.enter="applyFiltersNow"
         />
       </label>
       <label class="filter">
@@ -153,28 +188,31 @@ onMounted(loadCdr)
           autocapitalize="off"
           autocorrect="off"
           spellcheck="false"
-          @keydown.enter="applyFilters"
+          @keydown.enter="applyFiltersNow"
         />
       </label>
       <label class="filter">
         <span class="filter-label">Disposition</span>
-        <select v-model="filterDisposition" class="filter-input">
-          <option v-for="d in DISPOSITIONS" :key="d || 'any'" :value="d">
-            {{ d || 'Any' }}
-          </option>
-        </select>
+        <FormSelect
+          id="cdr-disposition"
+          v-model="filterDisposition"
+          label="Disposition"
+          hide-label
+          hide-help
+          empty-text="Any"
+          :options="DISPOSITIONS"
+        />
       </label>
-      <button type="button" class="clear-btn" :disabled="loading" @click="applyFilters">Apply</button>
       <button
         v-if="hasActiveFilter"
         type="button"
         class="clear-btn"
         title="Clear filters"
-        @click="clearFilters(); loadCdr()"
+        @click="clearFilters"
       >
         Clear
       </button>
-      <button type="button" class="clear-btn" :disabled="loading" @click="loadCdr">Refresh</button>
+      <button type="button" class="refresh-btn" :disabled="loading" @click="loadCdr">Refresh</button>
     </div>
 
     <div v-if="loading" class="loading">Loading CDR…</div>
@@ -206,7 +244,7 @@ onMounted(loadCdr)
         </thead>
         <tbody>
           <tr v-for="(row, i) in rows" :key="(row.uniqueid || '') + '-' + i">
-            <td class="mono" :title="row.calldate ? `${row.calldate} UTC` : ''">
+            <td class="tabular" :title="row.calldate ? `${row.calldate} UTC` : ''">
               {{ displayCalldate(row) }}
             </td>
             <td>{{ row.src }}</td>
@@ -215,7 +253,7 @@ onMounted(loadCdr)
             <td class="num">{{ row.billsec }}</td>
             <td class="num">{{ row.duration }}</td>
             <td>{{ row.accountcode || '—' }}</td>
-            <td class="mono small">{{ row.uniqueid }}</td>
+            <td class="tabular small">{{ row.uniqueid }}</td>
           </tr>
         </tbody>
       </table>
@@ -259,13 +297,29 @@ onMounted(loadCdr)
   color: #64748b;
 }
 .filter-input {
-  padding: 0.4rem 0.55rem;
+  box-sizing: border-box;
+  height: 2.5rem;
+  padding: 0.5rem 0.75rem;
   border: 1px solid #cbd5e1;
   border-radius: 0.375rem;
-  font-size: 0.95rem;
+  font-size: 0.9375rem;
+  line-height: 1.25;
+}
+input[type='date'].filter-input {
+  min-width: 10rem;
+  padding-right: 0.5rem;
+}
+input[type='date'].filter-input::-webkit-datetime-edit {
+  padding: 0;
+  margin: 0;
+}
+.filter :deep(.form-select) {
+  min-width: 10rem;
 }
 .clear-btn {
-  padding: 0.4rem 0.75rem;
+  box-sizing: border-box;
+  height: 2.5rem;
+  padding: 0.5rem 0.75rem;
   border: 1px solid #cbd5e1;
   border-radius: 0.375rem;
   background: #fff;
@@ -276,6 +330,25 @@ onMounted(loadCdr)
   background: #f1f5f9;
 }
 .clear-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.refresh-btn {
+  box-sizing: border-box;
+  height: 2.5rem;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid #2563eb;
+  border-radius: 0.375rem;
+  background: #2563eb;
+  color: #fff;
+  cursor: pointer;
+  font-size: 0.9rem;
+}
+.refresh-btn:hover:not(:disabled) {
+  background: #1d4ed8;
+  border-color: #1d4ed8;
+}
+.refresh-btn:disabled {
   opacity: 0.5;
   cursor: not-allowed;
 }
@@ -317,9 +390,8 @@ onMounted(loadCdr)
   text-align: right;
   width: 5rem;
 }
-.mono {
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-  font-size: 0.9rem;
+.tabular {
+  font-variant-numeric: tabular-nums;
 }
 .small {
   font-size: 0.8rem;

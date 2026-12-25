@@ -15,7 +15,7 @@ import DeleteConfirmModal from '@/components/DeleteConfirmModal.vue'
 import PanelBackLink from '@/components/PanelBackLink.vue'
 import DetailActiveStatusBar from '@/components/DetailActiveStatusBar.vue'
 import { useUnsavedForm } from '@/composables/useUnsavedForm'
-import { refreshCommitStatusUi } from '@/utils/commitStatus'
+import { notifyConfigSaved } from '@/utils/commitStatus'
 const route = useRoute()
 const router = useRouter()
 const toast = useToastStore()
@@ -303,8 +303,7 @@ async function saveEdit(e) {
     }
     await getApiClient().put(`inboundroutes/${encodeURIComponent(shortuid.value)}`, body)
     await fetchInboundRoute()
-    toast.show(`Inbound route saved`)
-    refreshCommitStatusUi()
+    notifyConfigSaved(toast, `Inbound route saved`)
   } catch (err) {
     saveError.value = firstErrorMessage(err, 'Failed to update inbound route')
   } finally {
@@ -326,8 +325,7 @@ async function confirmAndDelete() {
   deleting.value = true
   try {
     await getApiClient().delete(`inboundroutes/${encodeURIComponent(shortuid.value)}`)
-    toast.show(`Inbound route deleted`)
-    refreshCommitStatusUi()
+    notifyConfigSaved(toast, `Inbound route deleted`)
     router.push({ name: 'inbound-routes' })
   } catch (err) {
     deleteError.value = firstErrorMessage(err, 'Failed to delete inbound route')

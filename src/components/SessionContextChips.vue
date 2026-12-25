@@ -1,6 +1,7 @@
 <script setup>
 import { computed } from 'vue'
 import { useAuthStore } from '@/stores/auth'
+import FormSelect from '@/components/forms/FormSelect.vue'
 
 const auth = useAuthStore()
 
@@ -20,14 +21,20 @@ const tenantSecondary = computed(() => {
   return ''
 })
 
-function onSwitchTenant(e) {
-  const id = e.target.value
+function onSwitchTenant(id) {
   const detail = auth.allowedClusterDetails.find(
     (d) => String(d.shortuid) === id || String(d.pkey) === id
   )
   if (!detail) return
   auth.setTenantContext(detail.pkey || detail.shortuid, detail.label || detail.pkey || detail.shortuid)
 }
+
+const switcherOptions = computed(() =>
+  auth.allowedClusterDetails.map((c) => ({
+    value: String(c.shortuid || c.pkey),
+    label: c.label || c.pkey || c.shortuid
+  }))
+)
 
 const switcherValue = computed(() => {
   const t = auth.tenantContext
@@ -56,16 +63,16 @@ const switcherValue = computed(() => {
     </span>
     <label v-if="showSwitcher" class="context-chip context-chip--tenant context-chip--switch">
       <span class="context-chip-k">Tenant</span>
-      <select class="tenant-switch" :value="switcherValue" @change="onSwitchTenant">
-        <option v-if="!switcherValue" value="" disabled>Select tenant…</option>
-        <option
-          v-for="c in auth.allowedClusterDetails"
-          :key="c.shortuid || c.pkey"
-          :value="c.shortuid || c.pkey"
-        >
-          {{ c.label || c.pkey || c.shortuid }}
-        </option>
-      </select>
+      <FormSelect
+        id="tenant-switch"
+        :model-value="switcherValue"
+        label="Tenant"
+        hide-label
+        hide-help
+        :empty-text="switcherValue ? '' : 'Select tenant…'"
+        :options="switcherOptions"
+        @update:model-value="onSwitchTenant"
+      />
     </label>
     <span
       v-else-if="auth.tenantContext"
@@ -112,13 +119,26 @@ const switcherValue = computed(() => {
   align-items: center;
 }
 
-.tenant-switch {
+.context-chip--switch :deep(.form-field) {
+  margin: 0;
+  min-width: 0;
+}
+
+.context-chip--switch :deep(.form-select) {
   max-width: 12rem;
+  min-height: 1.75rem;
+  height: 1.75rem;
+  padding: 0 0.35rem;
   font-size: 0.8125rem;
   font-weight: 600;
   border: none;
   background: transparent;
   color: inherit;
+  box-shadow: none;
+}
+
+.context-chip--switch :deep(.form-select:focus) {
+  box-shadow: none;
 }
 
 .context-chip-k {

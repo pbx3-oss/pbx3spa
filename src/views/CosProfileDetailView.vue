@@ -15,7 +15,7 @@ import DeleteConfirmModal from '@/components/DeleteConfirmModal.vue'
 import PanelBackLink from '@/components/PanelBackLink.vue'
 import DetailActiveStatusBar from '@/components/DetailActiveStatusBar.vue'
 import { useUnsavedForm } from '@/composables/useUnsavedForm'
-import { refreshCommitStatusUi } from '@/utils/commitStatus'
+import { notifyConfigSaved } from '@/utils/commitStatus'
 
 const route = useRoute()
 const router = useRouter()
@@ -188,8 +188,7 @@ async function saveEdit(e) {
     }
     await getApiClient().put(`cosprofiles/${encodeURIComponent(shortuid.value)}`, body)
     await fetchProfile()
-    toast.show(`CoS profile ${profile.value?.cname || ''} saved`)
-    refreshCommitStatusUi()
+    notifyConfigSaved(toast, `CoS profile ${profile.value?.cname || ''} saved`)
   } catch (err) {
     saveError.value = firstErrorMessage(err, 'Failed to update CoS profile')
   } finally {
@@ -211,8 +210,7 @@ async function confirmAndDelete() {
   deleting.value = true
   try {
     await getApiClient().delete(`cosprofiles/${encodeURIComponent(shortuid.value)}`)
-    toast.show('CoS profile deleted')
-    refreshCommitStatusUi()
+    notifyConfigSaved(toast, 'CoS profile deleted')
     router.push({ name: 'cosprofiles' })
   } catch (err) {
     deleteError.value = firstErrorMessage(err, 'Failed to delete CoS profile')

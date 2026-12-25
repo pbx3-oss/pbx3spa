@@ -17,7 +17,7 @@ import FormReadonly from '@/components/forms/FormReadonly.vue'
 import PanelBackLink from '@/components/PanelBackLink.vue'
 import { useFleetPosture } from '@/composables/useFleetPosture'
 import { useUnsavedForm } from '@/composables/useUnsavedForm'
-import { refreshCommitStatusUi } from '@/utils/commitStatus'
+import { notifyConfigSaved } from '@/utils/commitStatus'
 
 const router = useRouter()
 const toast = useToastStore()
@@ -295,12 +295,11 @@ async function onSubmit(e) {
     if (bulk) {
       const res = await getApiClient().post('extensions/bulk', body)
       const n = res?.count ?? res?.created?.length ?? body.blksize
-      toast.show(`${n} extensions created`)
+      notifyConfigSaved(toast, `${n} extensions created`)
     } else {
       await getApiClient().post('extensions', body)
-      toast.show(`Extension ${pkey.value.trim()} created`)
+      notifyConfigSaved(toast, `Extension ${pkey.value.trim()} created`)
     }
-    refreshCommitStatusUi()
     beginHydrate()
     resetForm()
     await seedProvisionwithDefault()
@@ -456,6 +455,23 @@ function onKeydown(e) {
         />
       </div>
 
+      <h2 class="detail-heading">Voicemail</h2>
+      <div class="form-fields">
+        <FormField
+          id="dvrvmail"
+          v-model="dvrvmail"
+          label="Voicemail box"
+          type="text"
+          placeholder="Extension pkey for voicemail"
+        />
+        <FormField
+          id="vmailfwd"
+          v-model="vmailfwd"
+          label="Voicemail forward (email)"
+          type="email"
+        />
+      </div>
+
       <h2 class="detail-heading">Advanced</h2>
       <div class="form-fields">
         <FormSegmentedPill
@@ -500,6 +516,7 @@ function onKeydown(e) {
           type="text"
           inputmode="numeric"
           placeholder="Inherit tenant"
+          hide-help
           hint="Leave blank to inherit the tenant timeout. Set to 0 to bar outbound calls on this extension."
         />
         <FormField
@@ -521,19 +538,6 @@ function onKeydown(e) {
           v-model="protocol"
           label="Protocol (IP version)"
           :options="['IPV4', 'IPV6']"
-        />
-        <FormField
-          id="dvrvmail"
-          v-model="dvrvmail"
-          label="Voicemail box"
-          type="text"
-          placeholder="Extension pkey for voicemail"
-        />
-        <FormField
-          id="vmailfwd"
-          v-model="vmailfwd"
-          label="Voicemail forward (email)"
-          type="email"
         />
       </div>
 

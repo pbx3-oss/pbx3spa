@@ -7,6 +7,8 @@ import { loadTenantOptions } from '@/utils/loadTenantOptions'
 import { firstErrorMessage } from '@/utils/formErrors'
 import PanelBackLink from '@/components/PanelBackLink.vue'
 import DeleteConfirmModal from '@/components/DeleteConfirmModal.vue'
+import FormField from '@/components/forms/FormField.vue'
+import FormSelect from '@/components/forms/FormSelect.vue'
 
 const route = useRoute()
 const router = useRouter()
@@ -26,6 +28,14 @@ const tenantOptions = computed(() =>
     .map((t) => ({ shortuid: t.shortuid, pkey: t.pkey ?? t.shortuid }))
     .filter((t) => t.shortuid)
 )
+
+const tenantSelectOptions = computed(() =>
+  tenantOptions.value.map((t) => ({ value: t.shortuid, label: t.pkey }))
+)
+
+function goBack() {
+  router.push({ name: 'provision-streams', query: { cluster: cluster.value } })
+}
 
 async function fetchTenants() {
   try {
@@ -79,34 +89,53 @@ onMounted(fetchTenants)
 
 <template>
   <div class="create-view provision-stream-create">
-    <PanelBackLink :to="{ name: 'provision-streams', query: { cluster } }" label="Provision streams" />
-    <header><h1>New customer fragment</h1></header>
+    <PanelBackLink :to="{ name: 'provision-streams', query: { cluster } }" label="Provision streams">
+      <h1>New customer fragment</h1>
+    </PanelBackLink>
 
-    <label class="field">
-      <span>Tenant</span>
-      <select v-model="cluster">
-        <option v-for="t in tenantOptions" :key="t.shortuid" :value="t.shortuid">
-          {{ t.pkey }}
-        </option>
-      </select>
-    </label>
-    <label class="field">
-      <span>Name</span>
-      <input v-model="pkey" type="text" placeholder="site.ReceptionBLF" />
-      <span class="hint">Prefer site.… — must not match a System filename.</span>
-    </label>
-    <label class="field">
-      <span>Notes</span>
-      <input v-model="notes" type="text" />
-    </label>
-    <label class="field">
-      <span>Body</span>
-      <textarea v-model="body" class="mono" rows="14" placeholder="Only lines to add or change…" />
-    </label>
-    <p v-if="saveError" class="error">{{ saveError }}</p>
-    <button type="button" class="btn btn-primary" :disabled="saving" @click="onCreateClick">
-      {{ saving ? 'Creating…' : 'Create' }}
-    </button>
+    <form class="form" @submit.prevent="onCreateClick">
+      <p v-if="saveError" class="error" role="alert">{{ saveError }}</p>
+      <div class="actions actions-top">
+        <button type="submit" :disabled="saving">
+          {{ saving ? 'Creating…' : 'Create' }}
+        </button>
+        <button type="button" class="secondary" @click="goBack">Cancel</button>
+      </div>
+
+      <div class="form-fields">
+        <FormSelect
+          id="provision-stream-create-tenant"
+          v-model="cluster"
+          label="Tenant"
+          :options="tenantSelectOptions"
+        />
+        <FormField
+          id="pkey"
+          v-model="pkey"
+          label="Name"
+          required
+          placeholder="site.ReceptionBLF"
+          hint="Prefer site.… — must not match a System filename."
+        />
+        <FormField id="notes" v-model="notes" label="Notes" />
+        <FormField
+          id="body"
+          v-model="body"
+          label="Body"
+          multiline
+          datablock
+          :rows="14"
+          placeholder="Only lines to add or change…"
+        />
+      </div>
+
+      <div class="actions">
+        <button type="submit" :disabled="saving">
+          {{ saving ? 'Creating…' : 'Create' }}
+        </button>
+        <button type="button" class="secondary" @click="goBack">Cancel</button>
+      </div>
+    </form>
 
     <DeleteConfirmModal
       :show="confirmEmptyOpen"
@@ -120,22 +149,61 @@ onMounted(fetchTenants)
 </template>
 
 <style scoped>
-.field {
+.create-view {
+  max-width: 52rem;
+}
+.form {
+  margin-top: 1rem;
   display: flex;
   flex-direction: column;
-  gap: 0.35rem;
-  margin-bottom: 1rem;
-  max-width: 48rem;
+  gap: 0.75rem;
 }
-.mono {
-  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-  font-size: 0.85rem;
+.form-fields {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
 }
-.hint {
+.form-fields :deep(.form-input-datablock) {
   font-size: 0.85rem;
-  opacity: 0.75;
+  line-height: 1.45;
 }
 .error {
-  color: #b91c1c;
+  color: #dc2626;
+  font-size: 0.875rem;
+  margin: 0;
+}
+.actions {
+  display: flex;
+  gap: 0.75rem;
+  margin-top: 0.25rem;
+}
+.actions button {
+  box-sizing: border-box;
+  height: 2.5rem;
+  padding: 0.5rem 1rem;
+  font-size: 0.9375rem;
+  font-weight: 500;
+  border-radius: 0.375rem;
+  cursor: pointer;
+}
+.actions button[type='submit'] {
+  color: #fff;
+  background: #2563eb;
+  border: none;
+}
+.actions button[type='submit']:hover:not(:disabled) {
+  background: #1d4ed8;
+}
+.actions button[type='submit']:disabled {
+  opacity: 0.7;
+  cursor: not-allowed;
+}
+.actions button.secondary {
+  color: #64748b;
+  background: transparent;
+  border: 1px solid #e2e8f0;
+}
+.actions button.secondary:hover {
+  background: #f1f5f9;
 }
 </style>

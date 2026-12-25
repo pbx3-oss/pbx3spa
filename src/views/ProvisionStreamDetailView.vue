@@ -224,6 +224,7 @@ watch(() => [route.params.name, route.query.cluster], fetchRow)
               :model-value="row.body ?? ''"
               label="Body"
               multiline
+              datablock
               :rows="32"
               disabled
               hint="Package stock — copy to a customer fragment to customize."
@@ -286,6 +287,7 @@ watch(() => [route.params.name, route.query.cluster], fetchRow)
               v-model="editBody"
               label="Body"
               multiline
+              datablock
               :rows="32"
               hint="Lines to add or override. Prefer #INCLUDE System first, then site.… fragments."
             />
@@ -441,7 +443,7 @@ watch(() => [route.params.name, route.query.cluster], fetchRow)
 /* Deep source editor — taller than default FormField textarea */
 .body-field :deep(.form-input-textarea) {
   min-height: 28rem;
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-family: var(--pbx-font-mono);
   font-size: 0.85rem;
   line-height: 1.45;
 }

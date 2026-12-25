@@ -14,7 +14,7 @@ import {
   normalizeDayOfWeek,
   dayOfWeekLabel
 } from '@/utils/validation'
-import { refreshCommitStatusUi } from '@/utils/commitStatus'
+import { notifyConfigSaved } from '@/utils/commitStatus'
 import { normalizeList } from '@/utils/listResponse'
 import { loadTenantOptions } from '@/utils/loadTenantOptions'
 import { fieldErrors, firstErrorMessage } from '@/utils/formErrors'
@@ -290,8 +290,7 @@ async function onSubmit(e) {
       priority: Number(priority.value)
     }
     const created = await getApiClient().post('daytimers', body)
-    toast.show('Day timer created')
-    refreshCommitStatusUi()
+    notifyConfigSaved(toast, 'Day timer created')
     if (created?.shortuid) {
       router.push({ name: 'daytimer-detail', params: { shortuid: created.shortuid } })
     } else {

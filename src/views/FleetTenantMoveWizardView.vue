@@ -9,6 +9,7 @@ import {
   runTenantMove
 } from '@/api/fleetGatekeeper'
 import { isFleetGatekeeperEnabled } from '@/config/fleetGatekeeper'
+import FormSelect from '@/components/forms/FormSelect.vue'
 
 const route = useRoute()
 const router = useRouter()
@@ -47,6 +48,20 @@ const destChoices = computed(() => {
 
 const destInstance = computed(() =>
   instances.value.find((i) => i.id === destInstanceId.value) || null
+)
+
+const tenantSelectOptions = computed(() =>
+  tenants.value.map((t) => ({
+    value: t.shortuid,
+    label: `${t.name} (${t.shortuid}) — ${t.fqdn || 'no fqdn'}`
+  }))
+)
+
+const destSelectOptions = computed(() =>
+  destChoices.value.map((i) => ({
+    value: i.id,
+    label: `${i.label || i.fqdn} — setid ${i.sbc_dispatcher_setid ?? 'missing'}`
+  }))
 )
 
 const canStart = computed(() => {
@@ -172,12 +187,15 @@ onMounted(load)
         <h2>Select tenant</h2>
         <label>
           Tenant
-          <select v-model="tenantShortuid" autocomplete="off">
-            <option disabled value="">Choose…</option>
-            <option v-for="t in tenants" :key="t.shortuid" :value="t.shortuid">
-              {{ t.name }} ({{ t.shortuid }}) — {{ t.fqdn || 'no fqdn' }}
-            </option>
-          </select>
+          <FormSelect
+            id="fleet-move-tenant"
+            v-model="tenantShortuid"
+            label="Tenant"
+            hide-label
+            hide-help
+            empty-text="Choose…"
+            :options="tenantSelectOptions"
+          />
         </label>
       </section>
 
@@ -186,12 +204,15 @@ onMounted(load)
         <p class="hint">Source: {{ sourceInstance?.label || tenant?.instance_id }}</p>
         <label>
           Destination
-          <select v-model="destInstanceId" autocomplete="off">
-            <option disabled value="">Choose…</option>
-            <option v-for="i in destChoices" :key="i.id" :value="i.id">
-              {{ i.label || i.fqdn }} — setid {{ i.sbc_dispatcher_setid ?? 'missing' }}
-            </option>
-          </select>
+          <FormSelect
+            id="fleet-move-dest"
+            v-model="destInstanceId"
+            label="Destination"
+            hide-label
+            hide-help
+            empty-text="Choose…"
+            :options="destSelectOptions"
+          />
         </label>
         <p v-if="destChoices.length === 0" class="hint">No other active instances in catalog.</p>
       </section>
@@ -284,27 +305,6 @@ onMounted(load)
   font-size: 0.875rem;
   font-weight: 500;
   color: var(--pbx-text-label, #475569);
-}
-.panel select {
-  display: block;
-  width: 100%;
-  box-sizing: border-box;
-  min-height: 2.5rem;
-  margin: 0;
-  padding: 0.5rem 0.75rem;
-  font: inherit;
-  font-size: 0.9375rem;
-  line-height: 1.5;
-  color: var(--pbx-text, #0f172a);
-  background-color: var(--pbx-panel, #fff);
-  border: 1px solid var(--pbx-border, #e2e8f0);
-  border-radius: 0.375rem;
-  cursor: pointer;
-}
-.panel select:focus {
-  outline: none;
-  border-color: var(--pbx-accent-bright, #3b82f6);
-  box-shadow: 0 0 0 3px var(--pbx-focus-ring, rgba(59, 130, 246, 0.1));
 }
 .check {
   display: flex;

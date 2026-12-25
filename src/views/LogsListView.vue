@@ -6,6 +6,7 @@ import { useStickyFilter } from '@/composables/useStickyFilter'
 import { firstErrorMessage } from '@/utils/formErrors'
 import LogViewerModal from '@/components/LogViewerModal.vue'
 import ListLoadingState from '@/components/ListLoadingState.vue'
+import FormSelect from '@/components/forms/FormSelect.vue'
 
 const { filterText } = useStickyFilter('logs')
 const toast = useToastStore()
@@ -21,11 +22,12 @@ const archiveAvailable = ref(false)
 const archiveLoading = ref(false)
 const archiveError = ref('')
 const archiveDownloading = ref(null)
+const logDownloading = ref(null)
 
 const sipStatus = ref(null)
 const sipLoading = ref(false)
 const sipBusy = ref(false)
-const sipTtl = ref(30)
+const sipTtl = ref('30')
 const sipPcap = ref(false)
 const sipError = ref('')
 
@@ -35,6 +37,13 @@ const ARCHIVE_CLASSES = [
   { value: 'cdr', label: 'CDR CSV' },
   { value: 'sip-text', label: 'SIP text' },
   { value: 'sip-pcap', label: 'SIP pcap' }
+]
+
+const SIP_TTL_OPTIONS = [
+  { value: '15', label: '15' },
+  { value: '30', label: '30' },
+  { value: '45', label: '45' },
+  { value: '60', label: '60' }
 ]
 
 /** Friendlier Local list labels (API path stays the key for download/view). */
@@ -113,7 +122,7 @@ async function armSip() {
   sipError.value = ''
   try {
     sipStatus.value = await getApiClient().post('syscommands/sipdebug/arm', {
-      ttl_minutes: sipTtl.value,
+      ttl_minutes: Number(sipTtl.value) || 30,
       pcap: sipPcap.value
     })
     toast.show('SIP debug armed')
@@ -195,6 +204,7 @@ function closeLogModal() {
 
 async function downloadLog(path, e) {
   e.stopPropagation()
+  logDownloading.value = path
   try {
     const url = `logs/${path}/download`
     const blob = await getApiClient().getBlob(url)
@@ -209,6 +219,8 @@ async function downloadLog(path, e) {
     toast.show('Download started')
   } catch (err) {
     toast.show(firstErrorMessage(err, 'Download failed'), 'error')
+  } finally {
+    logDownloading.value = null
   }
 }
 
@@ -281,22 +293,21 @@ onMounted(async () => {
           </span>
         </p>
         <p v-if="sipStatus && !sipAvailable" class="archive-hint">
-          Tip-deploy pbx3 sip-debug scripts (or package <code>0.0.5-4</code>) on this instance, then Refresh.
+          Tip-deploy pbx3 sip-debug scripts (or package <code>0.0.5-4</code>) on this instance, then
+          Refresh.
         </p>
         <div class="sip-options-row">
           <label class="class-label">
             TTL (min)
-            <select
-              v-model.number="sipTtl"
-              class="class-select"
+            <FormSelect
+              id="sip-debug-ttl"
+              v-model="sipTtl"
+              label="TTL (min)"
+              hide-label
+              hide-help
               :disabled="sipBusy || sipArmed"
-              aria-label="SIP debug TTL"
-            >
-              <option :value="15">15</option>
-              <option :value="30">30</option>
-              <option :value="45">45</option>
-              <option :value="60">60</option>
-            </select>
+              :options="SIP_TTL_OPTIONS"
+            />
           </label>
           <label class="sip-pcap-label">
             <input v-model="sipPcap" type="checkbox" :disabled="sipBusy || sipArmed" />
@@ -322,7 +333,7 @@ onMounted(async () => {
           >
             {{ sipBusy ? 'Stopping…' : 'Stop SIP debug' }}
           </button>
-          <button type="button" class="btn btn-secondary" :disabled="sipBusy" @click="loadSipStatus">
+          <button type="button" class="btn btn-primary" :disabled="sipBusy" @click="loadSipStatus">
             Refresh
           </button>
         </div>
@@ -345,7 +356,25 @@ onMounted(async () => {
           <tr>
             <th>Log File</th>
             <th class="size-col">Size</th>
-            <th class="actions-col">Download</th>
+            <th class="th-actions" title="Download">
+              <span class="action-icon" aria-hidden="true">
+                <svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  width="1em"
+                  height="1em"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                >
+                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                  <polyline points="7 10 12 15 17 10" />
+                  <line x1="12" x2="12" y1="15" y2="3" />
+                </svg>
+              </span>
+            </th>
           </tr>
         </thead>
         <tbody>
@@ -354,11 +383,7 @@ onMounted(async () => {
             :key="log.path"
             class="log-row"
             :class="{ 'log-missing': !log.exists }"
-            @click="
-              log.exists &&
-                !String(log.path).includes('siplog/') &&
-                openLogModal(log.path)
-            "
+            @click="log.exists && !String(log.path).includes('siplog/') && openLogModal(log.path)"
           >
             <td class="log-path">
               {{ logDisplayLabel(log.path) }}
@@ -369,11 +394,51 @@ onMounted(async () => {
               <button
                 v-if="log.exists"
                 type="button"
-                class="download-btn"
-                title="Download log file"
+                class="cell-link cell-link-icon"
+                :title="logDownloading === log.path ? 'Downloading…' : 'Download'"
+                :aria-label="'Download ' + logDisplayLabel(log.path)"
+                :disabled="logDownloading === log.path"
                 @click="downloadLog(log.path, $event)"
               >
-                Download
+                <span
+                  v-if="logDownloading === log.path"
+                  class="action-icon action-icon-spin"
+                  aria-hidden="true"
+                >
+                  <svg
+                    xmlns="http://www.w3.org/2000/svg"
+                    width="1em"
+                    height="1em"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                  >
+                    <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
+                    <path d="M3 3v5h5" />
+                    <path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16" />
+                    <path d="M16 21h5v-5" />
+                  </svg>
+                </span>
+                <span v-else class="action-icon" aria-hidden="true">
+                  <svg
+                    xmlns="http://www.w3.org/2000/svg"
+                    width="1em"
+                    height="1em"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                  >
+                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                    <polyline points="7 10 12 15 17 10" />
+                    <line x1="12" x2="12" y1="15" y2="3" />
+                  </svg>
+                </span>
               </button>
               <span v-else class="no-action">—</span>
             </td>
@@ -392,42 +457,110 @@ onMounted(async () => {
       <p class="toolbar archive-toolbar">
         <label class="class-label">
           Class
-          <select v-model="archiveClass" class="class-select" aria-label="Archive log class">
-            <option v-for="c in ARCHIVE_CLASSES" :key="c.value" :value="c.value">
-              {{ c.label }}
-            </option>
-          </select>
+          <FormSelect
+            id="archive-log-class"
+            v-model="archiveClass"
+            label="Archive log class"
+            hide-label
+            hide-help
+            :options="ARCHIVE_CLASSES"
+          />
         </label>
-        <button type="button" class="btn btn-secondary" :disabled="archiveLoading" @click="loadArchive">
+        <button
+          type="button"
+          class="btn btn-primary"
+          :disabled="archiveLoading"
+          @click="loadArchive"
+        >
           Refresh
         </button>
       </p>
       <ListLoadingState v-if="archiveLoading" message="Listing S3 archive…" />
       <p v-else-if="archiveError && !archiveAvailable" class="empty">{{ archiveError }}</p>
       <p v-else-if="archiveError" class="error">{{ archiveError }}</p>
-      <div v-else-if="archiveObjects.length === 0" class="empty">No archived objects for this class.</div>
+      <div v-else-if="archiveObjects.length === 0" class="empty">
+        No archived objects for this class.
+      </div>
       <table v-else class="table">
         <thead>
           <tr>
             <th>File</th>
             <th>Stamp</th>
             <th class="size-col">Size</th>
-            <th class="actions-col">Download</th>
+            <th class="th-actions" title="Download">
+              <span class="action-icon" aria-hidden="true">
+                <svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  width="1em"
+                  height="1em"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                >
+                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                  <polyline points="7 10 12 15 17 10" />
+                  <line x1="12" x2="12" y1="15" y2="3" />
+                </svg>
+              </span>
+            </th>
           </tr>
         </thead>
         <tbody>
           <tr v-for="obj in archiveObjects" :key="obj.key">
             <td class="log-path">{{ obj.basename }}</td>
-            <td class="mono">{{ obj.stamp }}</td>
+            <td>{{ obj.stamp }}</td>
             <td class="size-col">{{ formatSize(obj.size) }}</td>
             <td class="actions-col">
               <button
                 type="button"
-                class="download-btn"
+                class="cell-link cell-link-icon"
+                :title="archiveDownloading === obj.key ? 'Downloading…' : 'Download'"
+                :aria-label="'Download ' + (obj.basename || obj.key)"
                 :disabled="archiveDownloading === obj.key"
                 @click="downloadArchive(obj)"
               >
-                {{ archiveDownloading === obj.key ? '…' : 'Download' }}
+                <span
+                  v-if="archiveDownloading === obj.key"
+                  class="action-icon action-icon-spin"
+                  aria-hidden="true"
+                >
+                  <svg
+                    xmlns="http://www.w3.org/2000/svg"
+                    width="1em"
+                    height="1em"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                  >
+                    <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
+                    <path d="M3 3v5h5" />
+                    <path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16" />
+                    <path d="M16 21h5v-5" />
+                  </svg>
+                </span>
+                <span v-else class="action-icon" aria-hidden="true">
+                  <svg
+                    xmlns="http://www.w3.org/2000/svg"
+                    width="1em"
+                    height="1em"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                  >
+                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                    <polyline points="7 10 12 15 17 10" />
+                    <line x1="12" x2="12" y1="15" y2="3" />
+                  </svg>
+                </span>
               </button>
             </td>
           </tr>
@@ -504,12 +637,18 @@ onMounted(async () => {
   min-width: 10rem;
 }
 .btn {
-  padding: 0.35rem 0.75rem;
+  box-sizing: border-box;
+  height: 2.5rem;
+  padding: 0.5rem 0.75rem;
   border-radius: 0.375rem;
   border: 1px solid #cbd5e1;
   background: #fff;
   color: #0f172a;
   cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  font: inherit;
+  font-size: 0.9375rem;
 }
 .btn:disabled {
   opacity: 0.55;
@@ -530,9 +669,6 @@ onMounted(async () => {
 }
 .btn.sip-stop-btn:hover:not(:disabled) {
   background: #991b1b;
-}
-.btn.btn-secondary:hover:not(:disabled) {
-  background: #f1f5f9;
 }
 .section-heading {
   margin: 0 0 0.5rem;
@@ -558,17 +694,9 @@ onMounted(async () => {
   font-size: 0.95rem;
   color: #475569;
 }
-.class-select {
-  padding: 0.35rem 0.5rem;
-  border: 1px solid #cbd5e1;
-  border-radius: 0.375rem;
-  background: #fff;
-  color: #0f172a;
-  min-width: 4.5rem;
-}
-.mono {
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-  font-size: 0.9rem;
+.class-label :deep(.form-select) {
+  min-width: 8.5rem;
+  width: auto;
 }
 .error,
 .empty {
@@ -598,9 +726,59 @@ onMounted(async () => {
   width: 8rem;
   text-align: right;
 }
+.th-actions,
 .actions-col {
-  width: 8rem;
+  width: 3rem;
   text-align: center;
+  white-space: nowrap;
+}
+.th-actions {
+  cursor: default;
+}
+.th-actions .action-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: #64748b;
+}
+.cell-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.25rem;
+  background: none;
+  border: none;
+  cursor: pointer;
+  color: #64748b;
+  text-decoration: none;
+  border-radius: 0.25rem;
+}
+.cell-link:hover:not(:disabled) {
+  background: #f1f5f9;
+  color: #475569;
+}
+.cell-link:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.cell-link-icon {
+  width: 1.75rem;
+  height: 1.75rem;
+}
+.action-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1em;
+  height: 1em;
+}
+.action-icon-spin {
+  animation: spin 0.8s linear infinite;
+}
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
 }
 .log-row {
   cursor: pointer;
@@ -612,37 +790,23 @@ onMounted(async () => {
   cursor: default;
   opacity: 0.6;
 }
-.log-path {
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-  font-size: 0.9rem;
-}
 .missing-badge {
   margin-left: 0.5rem;
   color: #94a3b8;
   font-size: 0.85rem;
 }
-.download-btn {
-  padding: 0.25rem 0.6rem;
-  font-size: 0.875rem;
-  border: 1px solid #cbd5e1;
-  border-radius: 0.375rem;
-  background: #fff;
-  cursor: pointer;
-}
-.download-btn:hover:not(:disabled) {
-  background: #f1f5f9;
-}
-.download-btn:disabled {
-  opacity: 0.6;
-  cursor: not-allowed;
-}
 .no-action {
   color: #94a3b8;
 }
 .filter-input {
+  box-sizing: border-box;
   min-width: 16rem;
-  padding: 0.4rem 0.6rem;
+  height: 2.5rem;
+  padding: 0.5rem 0.75rem;
   border: 1px solid #cbd5e1;
   border-radius: 0.375rem;
+  font: inherit;
+  font-size: 0.9375rem;
+  line-height: 1.25;
 }
 </style>

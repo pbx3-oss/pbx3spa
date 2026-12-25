@@ -7,7 +7,7 @@ import { firstErrorMessage } from '@/utils/formErrors'
 import PanelBackLink from '@/components/PanelBackLink.vue'
 import FormField from '@/components/forms/FormField.vue'
 import { useUnsavedForm } from '@/composables/useUnsavedForm'
-import { refreshCommitStatusUi } from '@/utils/commitStatus'
+import { notifyConfigSaved } from '@/utils/commitStatus'
 const route = useRoute()
 const router = useRouter()
 const toast = useToastStore()
@@ -56,8 +56,7 @@ async function saveEdit(e) {
     await getApiClient().put(`astfiles/${encodeURIComponent(filename.value)}`, {
       content: editContent.value
     })
-    toast.show('File updated')
-    refreshCommitStatusUi()
+    notifyConfigSaved(toast, 'File updated')
     content.value = editContent.value
   } catch (err) {
     saveError.value = firstErrorMessage(err, 'Failed to save file')
@@ -94,6 +93,7 @@ watch(filename, loadFile)
             :model-value="content"
             label="Contents"
             multiline
+            datablock
             :rows="24"
             disabled
             hint="Read-only — this file cannot be edited here."
@@ -117,6 +117,7 @@ watch(filename, loadFile)
             v-model="editContent"
             label="Contents"
             multiline
+            datablock
             :rows="24"
           />
         </div>
@@ -202,7 +203,7 @@ watch(filename, loadFile)
 }
 .body-field :deep(.form-input-textarea) {
   min-height: 28rem;
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-family: var(--pbx-font-mono);
   font-size: 0.85rem;
   line-height: 1.45;
 }

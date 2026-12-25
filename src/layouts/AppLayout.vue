@@ -16,31 +16,6 @@ const router = useRouter()
 const auth = useAuthStore()
 const fleetMode = useFleetModeStore()
 
-/** Panels that do NOT show the Commit button (no config commit applies). */
-const COMMIT_HIDDEN_PATH_PREFIXES = [
-  '/backup',
-  '/snapshots',
-  '/certificates',
-  '/firewall',
-  '/fail2ban',
-  '/factory-reset',
-  '/help-messages',
-  '/logs',
-  '/recordings',
-  '/cdr',
-  '/users',
-  '/clidblocks',
-  '/provision-streams'
-]
-
-const showCommitButton = computed(() => {
-  if (!auth.canTenantPanels) return false
-  const path = route.path.replace(/\/$/, '') || '/'
-  return !COMMIT_HIDDEN_PATH_PREFIXES.some(
-    (prefix) => path === prefix || path.startsWith(prefix + '/')
-  )
-})
-
 const shellTitle = computed(() => (auth.deskOnly ? 'My desk' : 'Admin'))
 
 const navGroups = computed(() => {
@@ -413,13 +388,13 @@ useInactivityLogout(
     <div class="main">
       <header class="topbar">
         <div class="topbar-left">
-          <h1 class="logo">{{ shellTitle }}</h1>
+          <p class="logo">{{ shellTitle }}</p>
         </div>
         <div class="topbar-center">
           <SessionContextChips />
         </div>
         <div class="topbar-right">
-          <CommitButton v-if="showCommitButton" />
+          <CommitButton v-if="auth.canTenantPanels" />
           <button
             v-if="fleetMode.fleetAvailable && auth.isAdmin"
             type="button"
@@ -658,10 +633,10 @@ a.nav-link.nav-heading-solo :deep(.nav-icon) {
   transform: translateX(calc(-50% - var(--pbx-shell-sidebar-width) / 2));
 }
 .logo {
-  font-size: 1.25rem;
-  font-weight: 600;
+  font-size: 0.875rem;
+  font-weight: 500;
   margin: 0;
-  color: var(--pbx-text);
+  color: var(--pbx-text-muted);
   flex-shrink: 0;
 }
 .topbar-right {
@@ -693,21 +668,22 @@ a.nav-link.nav-heading-solo :deep(.nav-icon) {
   background: var(--pbx-surface-subtle);
 }
 .account-link {
-  padding: 0.375rem 0.5rem;
-  font-size: 0.875rem;
+  padding: 0.375rem 0.25rem;
+  font-size: 0.8125rem;
   font-weight: 500;
-  color: var(--pbx-accent, #1d4ed8);
+  color: var(--pbx-text-muted);
   text-decoration: none;
 }
 .account-link:hover {
+  color: var(--pbx-text);
   text-decoration: underline;
 }
 .logout-btn {
-  padding: 0.375rem 0.75rem;
-  font-size: 0.875rem;
+  padding: 0.25rem 0.5rem;
+  font-size: 0.8125rem;
   color: var(--pbx-text-muted);
   background: transparent;
-  border: 1px solid var(--pbx-border);
+  border: none;
   border-radius: 0.375rem;
   cursor: pointer;
 }

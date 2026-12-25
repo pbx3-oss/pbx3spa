@@ -8,6 +8,7 @@
 - **You must use the reusable form components** for all form fields: `FormField`, `FormSelect`, `FormToggle`, `FormReadonly` (from `src/components/forms/`). Do not use raw `<label>` + `<input>` / `<select>` for fields that these components can represent. Use them so that layout, accessibility, and behaviour stay consistent across panels.
 - **Dropdown / select height:** Always use **`FormSelect`**. Do **not** invent a panel-local `<select>` or custom `.pick-select` — native selects mis-size on macOS and will not match FormField input height (`min-height` / `height: 2.5rem` is locked in `FormSelect.vue`).
 - **Typography must match the SPA shell:** Page title = list/detail **`h1`** / **`.detail-panel-title`**. Intro / subtitle = **`.list-legend`** (global muted copy). Section titles = **`h2.detail-heading`** (global ~1.25rem / weight 600 — see `main.css`). Field labels and values = **`FormField` / `FormSelect` / `FormReadonly`** label + control styles only — do **not** restyle labels as uppercase microcaps, monospace “SIP USER” blocks, or one-off `.setup-h` / `.pick-label` / `.caller-meta dt` fonts.
+- **Monospace is for datablocks only:** Lists, labels, filenames, dates, UIDs, and prose textareas use the SPA system UI font. Use tabular numbers (`font-variant-numeric: tabular-nums`) when digits should line up. Keep `--pbx-font-mono` for datablocks: provision-stream / Asterisk file bodies, overlays, Custom App code, CoS dialplan, log viewer text, and similar raw dumps. Mark those editors with **`FormField` / `FormReadonly` `datablock`**.
 - **Primary action buttons are blue:** Save, Create, Refresh, and other **primary** actions use **white text on `#2563eb`** (hover `#1d4ed8`) — same as `button[type=submit]` in edit panels. **Cancel / secondary** = outline / muted. **Delete** = red filled (`#dc2626`). Do not ship primary actions as grey outline buttons.
 - **Editable fields must match the API:** Create and Edit panels must expose **every** field the API accepts. Do not omit fields. Before building or refactoring a panel, **cross-reference with the API**: list all fields from the backend controller’s create/update validation (e.g. `updateableColumns` in PHP, or request rules) and optionally the resource’s schema (e.g. `full_schema.sql`). For each field, add a corresponding FormField, FormSelect, or FormToggle (editable), or FormReadonly (read-only on Edit). See **API field parity (editable fields)** and **Field parity checklist** below.
 - This pattern also uses the `useFormValidation` composable where validation is needed.
@@ -41,6 +42,7 @@ List/detail/create views render inside the **main content** column; they should 
 - **Sidebar scroll persistence:** **`scrollTop`** for the sidebar is saved to **`sessionStorage`** (`key: pbx3spa-sidebar-scroll`) on scroll (throttled with `requestAnimationFrame`) and **restored** after load and after **route changes** (with `nextTick` so DOM matches the active nav group). Implementation: `src/layouts/AppLayout.vue`.
 - **Accordion nav (one open group):** Section headings use **expand/collapse**; only **one** group is expanded at a time (see `ensureCurrentGroupOpen` / toggle). Opening another heading **closes** the previous group. **Tradeoff:** this keeps the nav compact but can feel disjointed when combined with sidebar scroll persistence — persistence remembers **vertical scroll** but not **which groups were expanded**. **Future (if feedback warrants):** persist expanded group ids in `sessionStorage`, or allow **multiple** sections open; decide after real usage.
 - **Commit / help:** **`CommitButton`** and **`useHelp`** prefetch live in this layout; see **SESSION_HANDOFF** for behaviour.
+- **Save vs Commit cue (lock 2026-12-25):** **Save** writes the database. **Commit** regenerates Asterisk config and reloads. After a create/save/delete, **`notifyConfigSaved`** reads **`syscommands/commitstatus`**. If dirty, toast **`{existing success}. Commit to apply.`**; if clean (no-op Save), toast the original success only. Dirty Commit stays red **Commit (pending)** and remains visible even on panels that hide a clean Commit (Users, Logs, CLID blocks, etc.). Leave a clean Commit as the panel primary blue; do not restyle it green. Custom MOH file upload/delete reloads MOH immediately and does **not** use this toast. Users, help messages, and provision streams do not mark Commit dirty.
 - **Top bar context (instance / tenant):** **`SessionContextChips`** in **AppLayout** shows **Instance** (prefer **`sysglobals.fqdn`**) and optional **Tenant** when tenant detail is open. Layout: dedicated **`.topbar-center`** with **viewport-centered** positioning (transform uses **`var(--pbx-shell-sidebar-width)`** — keep in sync with **`.sidebar`** width). **`.topbar-left`** holds **`PBX3 Admin`**; do not paint opaque backgrounds on the left/right wings over the chips (stacking context — see **SESSION_HANDOFF** § Shell / topbar). Implementation: **`auth`** store, **`useSessionContext`**, **`sessionContext.js`**; **`SessionContextChips.vue`**.
 - **Sidebar branding:** No logo in the nav column for now; **`.sidebar-top-spacer`** preserves top spacing. Replace with a real logo asset when ready.
 
@@ -107,8 +109,8 @@ Some resources have **exactly two panels**: a **list** and a **detail** (view/ed
 
 - **Heading:** Resource name (e.g. "Asterisk Files").
 - **Toolbar:** Actions that apply to the list or system (e.g. **Commit**), not "Create". Omit Create if items are not user-created.
-- **Table:** Columns that identify each item (e.g. Filename, Read-only). At least one column is a **link to the detail** route (e.g. `router-link` with `name: 'resource-detail', params: { filename: row.filename }`).
-- **No Edit/Delete columns** if the detail view handles edit and there is no delete, or add an Edit link only if it matches your UX.
+- **Table:** Columns that identify each item (e.g. Filename, Read-only). Filename stays plain text. The **Edit** column uses the same SVG pencil as other lists and is the only link to the detail route.
+- **No Delete column** when the list cannot delete items.
 - Use **toast** for success/error (e.g. after Commit). Use **firstErrorMessage** for load errors.
 
 **Detail panel (`{Resource}DetailView.vue`):**
@@ -165,7 +167,7 @@ When a panel has **two or more tables** that should align vertically (e.g. Backu
 
 Use the **toast store** for short-lived success/error feedback. The API is **`toast.show(message, variant)`** where `variant` is `'success'` (default) or `'error'`. Do **not** use `toast.success()` or `toast.error()` — those do not exist.
 
-- Success: `toast.show('Backup created successfully')` or `toast.show('Item saved')`.
+- Success: `toast.show('Backup created successfully')` or `toast.show('Item saved')`. After a config mutation, use **`notifyConfigSaved(toast, 'Item saved')`**. If Commit is dirty the toast reads **Item saved. Commit to apply.**; if the instance is still clean it reads **Item saved**.
 - Error: `toast.show(errorMessage, 'error')`.
 
 **Reference:** `BackupView.vue`, `UsersListView.vue`, `TenantCreateView.vue`.
@@ -1723,6 +1725,7 @@ catch (err) {
   - Standard tables (black text): `0.9375rem` (15px) — used in most list views (Extensions, Devices, etc.)
   - Tables with blue selectable/clickable fields: `1rem` (16px) — used in Logs and Asterisk Files panels where links/selectable items use `#2563eb` (blue). The larger size improves readability with blue text.
 - **Filter input font size**: Matches the table font size for the panel (`0.9375rem` or `1rem`)
+- **Font family**: System UI stack from `main.css`. Monospace (`--pbx-font-mono`) only in datablocks. Tables use tabular numbers so dates and identifiers align without a monospace face.
 
 ### Colors
 
@@ -1744,6 +1747,7 @@ catch (err) {
   - Standard tables (black text): `0.9375rem` (15px) — used in most list views (Extensions, Devices, etc.)
   - Tables with blue selectable/clickable fields: `1rem` (16px) — used in Logs and Asterisk Files panels where links/selectable items use `#2563eb` (blue). The larger size improves readability with blue text.
 - **Filter input font size**: Matches the table font size for the panel (`0.9375rem` or `1rem`)
+- **Font family**: System UI stack from `main.css`. Monospace (`--pbx-font-mono`) only in datablocks. Tables use tabular numbers so dates and identifiers align without a monospace face.
 
 ### Borders & Shadows
 

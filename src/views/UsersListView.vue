@@ -271,7 +271,22 @@ onMounted(loadUsers)
                     <path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16" />
                     <path d="M16 21h5v-5" /></svg
                 ></span>
-                <span v-else class="action-icon" aria-hidden="true">Revoke</span>
+                <span v-else class="action-icon" aria-hidden="true"
+                  ><svg
+                    xmlns="http://www.w3.org/2000/svg"
+                    width="1em"
+                    height="1em"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                  >
+                    <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+                    <polyline points="16 17 21 12 16 7" />
+                    <line x1="21" x2="9" y1="12" y2="12" /></svg
+                ></span>
               </button>
             </td>
             <td>
@@ -453,6 +468,15 @@ onMounted(loadUsers)
 }
 .action-locked {
   color: #94a3b8;
+}
+.action-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.cell-link-icon {
+  padding: 0.25rem;
+  text-decoration: none;
 }
 .action-icon-spin {
   animation: spin 0.8s linear infinite;

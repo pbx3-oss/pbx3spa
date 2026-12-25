@@ -9,7 +9,7 @@ import { firstErrorMessage } from '@/utils/formErrors'
 import DeleteConfirmModal from '@/components/DeleteConfirmModal.vue'
 import ListLoadingState from '@/components/ListLoadingState.vue'
 import { exportListToCsv } from '@/utils/exportCsv'
-import { refreshCommitStatusUi } from '@/utils/commitStatus'
+import { notifyConfigSaved } from '@/utils/commitStatus'
 import { fetchSiteTimezone, formatEpochInTimeZone } from '@/utils/siteTime'
 import { timezoneLabel } from '@/utils/timezoneLabels'
 
@@ -201,8 +201,7 @@ async function confirmAndDelete(shortuid) {
   try {
     await getApiClient().delete(`holidaytimers/${encodeURIComponent(shortuid)}`)
     await loadHolidaytimers()
-    toast.show('Holiday timer deleted')
-    refreshCommitStatusUi()
+    notifyConfigSaved(toast, 'Holiday timer deleted')
   } catch (err) {
     deleteError.value = firstErrorMessage(err, 'Failed to delete Holiday timer')
   } finally {

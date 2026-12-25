@@ -13,7 +13,7 @@ import FormField from '@/components/forms/FormField.vue'
 import FormSelect from '@/components/forms/FormSelect.vue'
 import PanelBackLink from '@/components/PanelBackLink.vue'
 import { useUnsavedForm } from '@/composables/useUnsavedForm'
-import { refreshCommitStatusUi } from '@/utils/commitStatus'
+import { notifyConfigSaved } from '@/utils/commitStatus'
 
 const router = useRouter()
 const toast = useToastStore()
@@ -143,8 +143,7 @@ async function onSubmit(e) {
     formData.append('greeting', greetingFile.value)
 
     await getApiClient().postFile('greetingrecords', formData)
-    toast.show(`Greeting ${pkey.value} created`)
-    refreshCommitStatusUi()
+    notifyConfigSaved(toast, `Greeting ${pkey.value} created`)
     beginHydrate()
     resetForm()
     await markClean()

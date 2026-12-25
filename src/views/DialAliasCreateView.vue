@@ -13,7 +13,7 @@ import {
   callingTenantFqdn,
   targetFqdnSelectOptions
 } from '@/utils/loadTargetTenantFqdnCatalog'
-import { refreshCommitStatusUi } from '@/utils/commitStatus'
+import { notifyConfigSaved } from '@/utils/commitStatus'
 import { useFleetPosture } from '@/composables/useFleetPosture'
 import FormField from '@/components/forms/FormField.vue'
 import FormSelect from '@/components/forms/FormSelect.vue'
@@ -150,8 +150,7 @@ async function onSubmit(e) {
     }
     const created = pkey.value.trim()
     await getApiClient().post('dialaliases', body)
-    toast.show(`Dial prefix ${created} created`)
-    refreshCommitStatusUi()
+    notifyConfigSaved(toast, `Dial prefix ${created} created`)
     beginHydrate()
     resetForm()
     await markClean()

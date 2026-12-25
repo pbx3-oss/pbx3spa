@@ -1018,7 +1018,7 @@ function metricTone(kind, value) {
   color: #e2e8f0;
   border-radius: 0.35rem;
   padding: 0.55rem 0.65rem;
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-family: var(--pbx-font-mono);
   font-size: 0.72rem;
   line-height: 1.4;
 }
@@ -1170,7 +1170,7 @@ function metricTone(kind, value) {
   margin: 0;
   padding: 0;
   font-size: 0.78rem;
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-family: var(--pbx-font-mono);
   max-height: 12rem;
   overflow: auto;
 }

@@ -16,7 +16,7 @@ import DestinationXrefList from '@/components/DestinationXrefList.vue'
 import PanelBackLink from '@/components/PanelBackLink.vue'
 import DetailActiveStatusBar from '@/components/DetailActiveStatusBar.vue'
 import { useUnsavedForm } from '@/composables/useUnsavedForm'
-import { refreshCommitStatusUi } from '@/utils/commitStatus'
+import { notifyConfigSaved } from '@/utils/commitStatus'
 
 const route = useRoute()
 const router = useRouter()
@@ -190,8 +190,7 @@ async function saveEdit(e) {
       ...(isReadOnly('extcode') ? {} : { extcode: editExtcode.value })
     }
     await getApiClient().put(`customapps/${encodeURIComponent(shortuid.value)}`, body)
-    toast.show('Custom app saved')
-    refreshCommitStatusUi()
+    notifyConfigSaved(toast, 'Custom app saved')
     await fetchApp()
   } catch (err) {
     saveError.value = firstErrorMessage(err, 'Failed to save custom app')
@@ -210,8 +209,7 @@ async function confirmDelete() {
   deleteError.value = ''
   try {
     await getApiClient().delete(`customapps/${encodeURIComponent(shortuid.value)}`)
-    toast.show('Custom app deleted')
-    refreshCommitStatusUi()
+    notifyConfigSaved(toast, 'Custom app deleted')
     confirmDeleteOpen.value = false
     goBack()
   } catch (err) {
@@ -377,10 +375,17 @@ const panelTitleTenantSuffix = computed(() => {
           v-model="editExtcode"
           label="Extension code"
           multiline
+          datablock
           :rows="20"
           placeholder="Asterisk extensions.conf code"
         />
-        <FormReadonly v-else id="extcode" label="Extension code" :value="app?.extcode ?? ''" />
+        <FormReadonly
+          v-else
+          id="extcode"
+          label="Extension code"
+          :value="app?.extcode ?? ''"
+          datablock
+        />
       </div>
 
       <div class="edit-actions">

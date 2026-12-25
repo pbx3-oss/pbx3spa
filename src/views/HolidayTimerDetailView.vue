@@ -13,7 +13,7 @@ import FormReadonly from '@/components/forms/FormReadonly.vue'
 import DeleteConfirmModal from '@/components/DeleteConfirmModal.vue'
 import PanelBackLink from '@/components/PanelBackLink.vue'
 import { useUnsavedForm } from '@/composables/useUnsavedForm'
-import { refreshCommitStatusUi } from '@/utils/commitStatus'
+import { notifyConfigSaved } from '@/utils/commitStatus'
 import {
   datetimeLocalInTzToEpoch,
   epochToDatetimeLocalInTz,
@@ -245,8 +245,7 @@ async function saveEdit(e) {
     }
     await getApiClient().put(`holidaytimers/${encodeURIComponent(shortuid.value)}`, body)
     await fetchHolidaytimer()
-    toast.show('Holiday timer saved')
-    refreshCommitStatusUi()
+    notifyConfigSaved(toast, 'Holiday timer saved')
   } catch (err) {
     saveError.value = firstErrorMessage(err, 'Failed to update Holiday timer')
   } finally {
@@ -268,8 +267,7 @@ async function confirmAndDelete() {
   deleting.value = true
   try {
     await getApiClient().delete(`holidaytimers/${encodeURIComponent(shortuid.value)}`)
-    toast.show('Holiday timer deleted')
-    refreshCommitStatusUi()
+    notifyConfigSaved(toast, 'Holiday timer deleted')
     router.push({ name: 'holidaytimers' })
   } catch (err) {
     deleteError.value = firstErrorMessage(err, 'Failed to delete Holiday timer')

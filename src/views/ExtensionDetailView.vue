@@ -24,7 +24,7 @@ import { useFleetPosture } from '@/composables/useFleetPosture'
 import { useFormValidation } from '@/composables/useFormValidation'
 import { validateExtensionPkey } from '@/utils/validation'
 import { useUnsavedForm } from '@/composables/useUnsavedForm'
-import { refreshCommitStatusUi } from '@/utils/commitStatus'
+import { notifyConfigSaved } from '@/utils/commitStatus'
 const route = useRoute()
 const auth = useAuthStore()
 const { loadFleetPosture, isFleetNode } = useFleetPosture()
@@ -84,9 +84,6 @@ const sipPasswordRevealed = ref(false)
 /** Which SIP credential just copied (`user` | `passwd` | `registrar` | `provision`) — drives in-field checkmark. */
 const copiedSipKey = ref('')
 let copiedSipTimer = null
-const resetProvisionError = ref('')
-const resettingProvision = ref(false)
-const confirmResetProvisionOpen = ref(false)
 const provisionPreviewOpen = ref(false)
 const provisionPreviewLoading = ref(false)
 const provisionPreviewError = ref('')
@@ -541,8 +538,7 @@ async function saveEdit(e) {
     await fetchExtension()
     await fetchCosProfiles()
     await fetchRuntime()
-    toast.show(`Extension saved`)
-    refreshCommitStatusUi()
+    notifyConfigSaved(toast, `Extension saved`)
   } catch (err) {
     const errors = fieldErrors(err)
     if (errors?.pkey) {
@@ -569,8 +565,7 @@ async function confirmAndDelete() {
   deleting.value = true
   try {
     await getApiClient().delete(`extensions/${encodeURIComponent(shortuid.value)}`)
-    toast.show(`Extension deleted`)
-    refreshCommitStatusUi()
+    notifyConfigSaved(toast, `Extension deleted`)
     router.push({ name: 'extensions' })
   } catch (err) {
     deleteError.value = firstErrorMessage(err, 'Failed to delete extension')
@@ -654,31 +649,6 @@ async function copyProvisionUrl() {
     empty: 'No provision URL (set a MAC address)',
     key: 'provision'
   })
-}
-
-async function confirmResetProvision() {
-  resetProvisionError.value = ''
-  resettingProvision.value = true
-  try {
-    const data = await getApiClient().post(
-      `extensions/${encodeURIComponent(shortuid.value)}/reset-provision-state`,
-      {}
-    )
-    if (extension.value && data && typeof data === 'object') {
-      Object.assign(extension.value, data)
-    }
-    confirmResetProvisionOpen.value = false
-    toast.show('Provision state reset to Once — next phone GET will include secrets again.')
-  } catch (err) {
-    resetProvisionError.value = firstErrorMessage(err, 'Failed to reset provision state')
-  } finally {
-    resettingProvision.value = false
-  }
-}
-
-function cancelResetProvision() {
-  confirmResetProvisionOpen.value = false
-  resetProvisionError.value = ''
 }
 
 async function openProvisionPreview() {
@@ -809,55 +779,37 @@ const panelTitleTenantSuffix = computed(() => {
                 {{ deleting ? 'Deleting…' : 'Delete' }}
               </button>
             </div>
-            <button
-              type="button"
-              class="line-test-open-btn"
-              @click="goLineQualityTest"
-            >
-              Line quality test
-            </button>
+            <div class="edit-actions-end">
+              <button
+                v-if="canPhoneNotify"
+                type="button"
+                class="secondary"
+                :disabled="!!actionBusy || !phoneRegistered"
+                :title="phoneRegistered ? 'Reboot the registered desk' : 'Phone is not registered'"
+                @click="confirmNotifyOpen = true"
+              >
+                Reboot
+              </button>
+              <button
+                v-if="canPhoneNotify"
+                type="button"
+                class="secondary"
+                :disabled="!!actionBusy || !phoneRegistered"
+                :title="phoneRegistered ? 'Ask the phone to fetch its config' : 'Phone is not registered'"
+                @click="confirmSyncOpen = true"
+              >
+                Sync
+              </button>
+              <button
+                type="button"
+                class="line-test-open-btn"
+                @click="goLineQualityTest"
+              >
+                Line quality test
+              </button>
+            </div>
           </div>
-      <p v-if="actionError" class="error" role="alert">{{ actionError }}</p>
-      <div class="phone-admin-actions">
-        <button
-          v-if="canPhoneNotify"
-          type="button"
-          class="sip-action-btn"
-          :disabled="!!actionBusy || !phoneRegistered"
-          :title="phoneRegistered ? 'Reboot the registered desk' : 'Phone is not registered'"
-          @click="confirmNotifyOpen = true"
-        >
-          Reboot
-        </button>
-        <button
-          v-if="canPhoneNotify"
-          type="button"
-          class="sip-action-btn"
-          :disabled="!!actionBusy || !phoneRegistered"
-          :title="phoneRegistered ? 'Ask the phone to fetch its config' : 'Phone is not registered'"
-          @click="confirmSyncOpen = true"
-        >
-          Sync
-        </button>
-        <button
-          v-if="hasMailbox"
-          type="button"
-          class="sip-action-btn"
-          :disabled="!!actionBusy"
-          @click="confirmVdeleteOpen = true"
-        >
-          Delete voicemail
-        </button>
-        <button
-          v-if="hasMailbox"
-          type="button"
-          class="sip-action-btn"
-          :disabled="!!actionBusy"
-          @click="confirmVresetOpen = true"
-        >
-          Reset voicemail PIN
-        </button>
-      </div>
+          <p v-if="actionError" class="error" role="alert">{{ actionError }}</p>
 
           <h2 class="detail-heading">Identity</h2>
           <div class="form-fields">
@@ -1042,8 +994,10 @@ const panelTitleTenantSuffix = computed(() => {
                 label="Provision stream"
                 type="text"
                 placeholder="#INCLUDE snom.Extension&#10;#INCLUDE snom.udp&#10;#INCLUDE site.ReceptionBLF"
+                hide-help
                 hint="System #INCLUDEs first, then Customer site.… fragments. Softkey *.Fkey includes are ignored. Prefer $… symbolics for secrets."
                 :multiline="true"
+                datablock
                 :rows="6"
                 class="provision-stream-field"
               />
@@ -1101,18 +1055,9 @@ const panelTitleTenantSuffix = computed(() => {
                 v-model="editSndcreds"
                 label="Provision credentials"
                 :options="sndcredsOptions"
-                hint="Once = secrets on next GET only. Always = every GET (needed for some Poly / stubborn vendors). No = omit secrets."
+                hide-help
+                hint="Once = secrets on next GET only. Always = every GET (needed for some vendors). No = omit secrets."
               />
-              <div class="form-field readonly-identity provision-actions">
-                <button
-                  type="button"
-                  class="sip-regenerate-btn"
-                  :disabled="saving || resettingProvision || editSndcreds === 'Always'"
-                  @click="confirmResetProvisionOpen = true"
-                >
-                  Reset to Once
-                </button>
-              </div>
             </template>
             <FormSelect
               id="edit-cluster"
@@ -1176,6 +1121,42 @@ const panelTitleTenantSuffix = computed(() => {
             />
           </div>
 
+          <h2 class="detail-heading">Voicemail</h2>
+          <div class="form-fields">
+            <FormField
+              id="edit-dvrvmail"
+              v-model="editDvrvmail"
+              label="Voicemail box"
+              type="text"
+            />
+            <FormField
+              id="edit-vmailfwd"
+              v-model="editVmailfwd"
+              label="Voicemail forward (email)"
+              type="email"
+            />
+          </div>
+          <div v-if="hasMailbox" class="voicemail-admin-actions">
+            <div class="voicemail-admin-actions-row">
+              <button
+                type="button"
+                class="ext-panel-btn"
+                :disabled="!!actionBusy"
+                @click="confirmVdeleteOpen = true"
+              >
+                Delete voicemail
+              </button>
+              <button
+                type="button"
+                class="ext-panel-btn"
+                :disabled="!!actionBusy"
+                @click="confirmVresetOpen = true"
+              >
+                Reset voicemail PIN
+              </button>
+            </div>
+          </div>
+
           <h2 class="detail-heading">Advanced</h2>
           <div class="form-fields">
             <FormSegmentedPill
@@ -1228,6 +1209,7 @@ const panelTitleTenantSuffix = computed(() => {
               type="text"
               inputmode="numeric"
               placeholder="Inherit tenant"
+              hide-help
               hint="Leave blank to inherit the tenant timeout. Set to 0 to bar outbound calls on this extension."
             />
             <FormField
@@ -1252,18 +1234,6 @@ const panelTitleTenantSuffix = computed(() => {
               :options="['IPV4', 'IPV6']"
             />
             <FormField
-              id="edit-dvrvmail"
-              v-model="editDvrvmail"
-              label="Voicemail box"
-              type="text"
-            />
-            <FormField
-              id="edit-vmailfwd"
-              v-model="editVmailfwd"
-              label="Voicemail forward (email)"
-              type="email"
-            />
-            <FormField
               v-if="auth.isAdmin"
               id="edit-pjsip_overlay"
               v-model="editPjsipOverlay"
@@ -1271,6 +1241,7 @@ const panelTitleTenantSuffix = computed(() => {
               type="text"
               placeholder="Thin overlay fragment (type= + keys)"
               :multiline="true"
+              datablock
               :rows="8"
             />
           </div>
@@ -1359,49 +1330,6 @@ const panelTitleTenantSuffix = computed(() => {
               @click="confirmRegenerateSip"
             >
               {{ regeneratingSip ? 'Regenerating…' : 'Regenerate' }}
-            </button>
-          </div>
-        </div>
-      </div>
-    </Teleport>
-
-    <Teleport to="body">
-      <div
-        v-if="confirmResetProvisionOpen"
-        class="sip-modal-backdrop"
-        @click.self="cancelResetProvision"
-      >
-        <div
-          class="sip-modal"
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="reset-provision-title"
-        >
-          <h2 id="reset-provision-title" class="sip-modal-title">Reset provision state?</h2>
-          <div class="sip-modal-body">
-            <p>
-              Sets <strong>Provision credentials</strong> to <strong>Once</strong> so the next
-              successful config download includes SIP/admin secrets again (typical after a factory
-              reset). For phones that need secrets on every poll (e.g. Poly), choose
-              <strong>Always</strong> in the dropdown instead.
-            </p>
-            <p v-if="resetProvisionError" class="error">{{ resetProvisionError }}</p>
-          </div>
-          <div class="sip-modal-actions">
-            <button
-              type="button"
-              class="sip-modal-btn sip-modal-btn-cancel"
-              @click="cancelResetProvision"
-            >
-              Cancel
-            </button>
-            <button
-              type="button"
-              class="sip-modal-btn sip-modal-btn-confirm"
-              :disabled="resettingProvision"
-              @click="confirmResetProvision"
-            >
-              {{ resettingProvision ? 'Resetting…' : 'Reset to Once' }}
             </button>
           </div>
         </div>
@@ -1632,11 +1560,6 @@ const panelTitleTenantSuffix = computed(() => {
   align-self: auto;
   height: 2.25rem;
 }
-.provision-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem;
-}
 .provision-preview-hint {
   margin: 0 0 0.75rem;
   font-size: 0.9rem;
@@ -1686,17 +1609,50 @@ const panelTitleTenantSuffix = computed(() => {
   flex-wrap: wrap;
   gap: 0.75rem 1rem;
 }
-.edit-actions-main {
+.edit-actions-main,
+.edit-actions-end {
   display: flex;
   flex-wrap: wrap;
   gap: 0.5rem;
   align-items: center;
 }
-.phone-admin-actions {
+.edit-actions-end {
+  margin-left: auto;
+}
+.voicemail-admin-actions {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 2fr;
+  gap: 0.375rem 1rem;
+  margin: 0.25rem 0 0.75rem;
+}
+.voicemail-admin-actions-row {
+  grid-column: 2;
   display: flex;
   flex-wrap: wrap;
   gap: 0.5rem;
-  margin: 0.75rem 0 0.25rem;
+}
+.ext-panel-btn {
+  box-sizing: border-box;
+  padding: 0.375rem 0.75rem;
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: #64748b;
+  background: transparent;
+  border: 1px solid #e2e8f0;
+  border-radius: 0.375rem;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.ext-panel-btn:hover:not(:disabled) {
+  background: #f1f5f9;
+}
+.ext-panel-btn:focus-visible {
+  outline: 2px solid #93c5fd;
+  outline-offset: 2px;
+}
+.ext-panel-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
 }
 .edit-actions button {
   padding: 0.375rem 0.75rem;
@@ -1719,8 +1675,12 @@ const panelTitleTenantSuffix = computed(() => {
   background: transparent;
   border: 1px solid #e2e8f0;
 }
-.edit-actions button.secondary:hover {
+.edit-actions button.secondary:hover:not(:disabled) {
   background: #f1f5f9;
+}
+.edit-actions button.secondary:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
 }
 .edit-actions button.action-delete {
   color: #fff;
@@ -1734,27 +1694,21 @@ const panelTitleTenantSuffix = computed(() => {
   opacity: 0.7;
   cursor: not-allowed;
 }
-/* Diagnostic tool — violet (pops vs blue Save / red Delete; RG-colorblind friendly). */
 .line-test-open-btn {
-  margin-left: auto;
-  padding: 0.45rem 1rem;
-  font-size: 0.9rem;
-  font-weight: 650;
-  letter-spacing: 0.01em;
-  color: #fff;
-  background: #6d28d9;
-  border: 1px solid #5b21b6;
-  border-radius: 0.4rem;
-  box-shadow: 0 1px 2px rgba(91, 33, 182, 0.35);
+  padding: 0.375rem 0.75rem;
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: #64748b;
+  background: transparent;
+  border: 1px solid #e2e8f0;
+  border-radius: 0.375rem;
   cursor: pointer;
 }
 .line-test-open-btn:hover {
-  background: #7c3aed;
-  border-color: #6d28d9;
-  box-shadow: 0 2px 8px rgba(109, 40, 217, 0.4);
+  background: #f1f5f9;
 }
 .line-test-open-btn:focus-visible {
-  outline: 2px solid #a78bfa;
+  outline: 2px solid #93c5fd;
   outline-offset: 2px;
 }
 

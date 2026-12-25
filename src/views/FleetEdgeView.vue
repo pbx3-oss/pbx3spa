@@ -22,6 +22,7 @@ import {
   canFleet,
   FLEET_ABILITY
 } from '@/config/fleetGatekeeper'
+import FormSelect from '@/components/forms/FormSelect.vue'
 
 const pairs = ref([])
 const loading = ref(false)
@@ -476,17 +477,31 @@ onMounted(load)
       </label>
       <label>
         Active member
-        <select v-model="createForm.active_member">
-          <option value="a">a</option>
-          <option value="b">b</option>
-        </select>
+        <FormSelect
+          id="fleet-edge-active-member"
+          v-model="createForm.active_member"
+          label="Active member"
+          hide-label
+          hide-help
+          :options="[
+            { value: 'a', label: 'a' },
+            { value: 'b', label: 'b' }
+          ]"
+        />
       </label>
       <label>
         Mode
-        <select v-model="createForm.mode">
-          <option value="managed">Manual</option>
-          <option value="auto">Auto</option>
-        </select>
+        <FormSelect
+          id="fleet-edge-mode"
+          v-model="createForm.mode"
+          label="Mode"
+          hide-label
+          hide-help
+          :options="[
+            { value: 'managed', label: 'Manual' },
+            { value: 'auto', label: 'Auto' }
+          ]"
+        />
       </label>
       <label>
         Region
@@ -655,8 +670,7 @@ h1 {
   color: #64748b;
 }
 .settings-form input,
-.register-box input,
-.register-box select {
+.register-box input {
   padding: 0.35rem 0.5rem;
   font: inherit;
   border: 1px solid #cbd5e1;
@@ -824,7 +838,6 @@ h1 {
   font-size: 0.875rem;
 }
 .mono {
-  font-family: ui-monospace, monospace;
   font-size: 0.9rem;
   margin: 0;
 }

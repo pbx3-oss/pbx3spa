@@ -18,7 +18,7 @@ import FieldHelpIcon from '@/components/FieldHelpIcon.vue'
 import { fieldErrors, firstErrorMessage } from '@/utils/formErrors'
 import PanelBackLink from '@/components/PanelBackLink.vue'
 import { useUnsavedForm } from '@/composables/useUnsavedForm'
-import { refreshCommitStatusUi } from '@/utils/commitStatus'
+import { notifyConfigSaved } from '@/utils/commitStatus'
 
 const router = useRouter()
 const toast = useToastStore()
@@ -266,8 +266,7 @@ async function onSubmit(e) {
     if (description.value.trim()) body.description = description.value.trim()
     if (greetnum.value && greetnum.value !== 'None') body.greetnum = String(greetnum.value).trim()
     await getApiClient().post('ivrs', body)
-    toast.show(`IVR ${pkey.value.trim()} created`, 'success')
-    refreshCommitStatusUi()
+    notifyConfigSaved(toast, `IVR ${pkey.value.trim()} created`)
     beginHydrate()
     resetForm()
     await markClean()

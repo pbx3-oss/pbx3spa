@@ -678,7 +678,7 @@ onMounted(() => {
   overflow: auto;
   white-space: pre-wrap;
   word-break: break-word;
-  font-family: ui-monospace, monospace;
+  font-family: var(--pbx-font-mono);
   font-size: 0.8125rem;
   line-height: 1.4;
   color: #b91c1c;

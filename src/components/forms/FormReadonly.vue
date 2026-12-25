@@ -25,6 +25,11 @@ const props = defineProps({
   hideHelp: {
     type: Boolean,
     default: false
+  },
+  /** Monospace datablock value (dialplan source, overlays, file bodies). */
+  datablock: {
+    type: Boolean,
+    default: false
   }
 })
 
@@ -40,7 +45,12 @@ const effectiveHelpPkey = computed(() =>
       <FieldHelpIcon v-if="effectiveHelpPkey" :pkey="effectiveHelpPkey" />
     </label>
     <div class="form-field-input-wrapper">
-      <p :id="id" class="form-readonly value-immutable" title="Immutable">
+      <p
+        :id="id"
+        class="form-readonly value-immutable"
+        :class="{ 'form-readonly-datablock': datablock }"
+        title="Immutable"
+      >
         {{ value }}
       </p>
     </div>
@@ -75,5 +85,9 @@ const effectiveHelpPkey = computed(() =>
   border: 1px solid #e2e8f0;
   border-radius: 0.375rem;
   margin: 0;
+}
+.form-readonly-datablock {
+  font-family: var(--pbx-font-mono);
+  white-space: pre-wrap;
 }
 </style>

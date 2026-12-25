@@ -7,7 +7,7 @@ import { normalizeList } from '@/utils/listResponse'
 import { loadTenantOptions } from '@/utils/loadTenantOptions'
 import { firstErrorMessage } from '@/utils/formErrors'
 import { validateScheduleMode } from '@/utils/validation'
-import { refreshCommitStatusUi } from '@/utils/commitStatus'
+import { notifyConfigSaved } from '@/utils/commitStatus'
 import FormField from '@/components/forms/FormField.vue'
 import FormSelect from '@/components/forms/FormSelect.vue'
 import FormReadonly from '@/components/forms/FormReadonly.vue'
@@ -364,8 +364,7 @@ async function saveEdit(e) {
       lines: bodyLines
     })
     await fetchProfile()
-    toast.show('Route profile saved')
-    refreshCommitStatusUi()
+    notifyConfigSaved(toast, 'Route profile saved')
   } catch (err) {
     saveError.value = firstErrorMessage(err, 'Failed to update Route profile')
   } finally {
@@ -383,8 +382,7 @@ async function confirmAndDelete() {
   deleteError.value = ''
   try {
     await getApiClient().delete(`routeprofiles/${encodeURIComponent(shortuid.value)}`)
-    toast.show('Route profile deleted')
-    refreshCommitStatusUi()
+    notifyConfigSaved(toast, 'Route profile deleted')
     router.push({ name: 'routeprofiles' })
   } catch (err) {
     deleteError.value = firstErrorMessage(err, 'Failed to delete Route profile')

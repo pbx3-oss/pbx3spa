@@ -11,7 +11,7 @@ import DeleteConfirmModal from '@/components/DeleteConfirmModal.vue'
 import ListLoadingState from '@/components/ListLoadingState.vue'
 import ListActiveChip from '@/components/ListActiveChip.vue'
 import { exportListToCsv } from '@/utils/exportCsv'
-import { refreshCommitStatusUi } from '@/utils/commitStatus'
+import { notifyConfigSaved } from '@/utils/commitStatus'
 
 const { filterText } = useStickyFilter('daytimers')
 const toast = useToastStore()
@@ -201,8 +201,7 @@ async function confirmAndDelete(shortuid) {
   try {
     await getApiClient().delete(`daytimers/${encodeURIComponent(shortuid)}`)
     await loadDaytimers()
-    toast.show('Day timer deleted')
-    refreshCommitStatusUi()
+    notifyConfigSaved(toast, 'Day timer deleted')
   } catch (err) {
     deleteError.value = firstErrorMessage(err, 'Failed to delete Day timer')
   } finally {

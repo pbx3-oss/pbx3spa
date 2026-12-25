@@ -1,5 +1,5 @@
 <script setup>
-import { ref, onMounted, onUnmounted } from 'vue'
+import { ref, computed, onMounted, onUnmounted } from 'vue'
 import { useRouter } from 'vue-router'
 import {
   listFleetTenants,
@@ -18,6 +18,7 @@ import {
 } from '@/config/fleetGatekeeper'
 import { validateTenantPkey } from '@/utils/validation'
 import { buildProvisionBody } from '@/utils/fleetTenantProvision'
+import FormSelect from '@/components/forms/FormSelect.vue'
 
 const router = useRouter()
 const tenants = ref([])
@@ -34,6 +35,15 @@ const canMove = ref(false)
 const canEdge = ref(false)
 const canCreate = ref(false)
 const cohortNameById = ref({})
+
+const instanceSelectOptions = computed(() =>
+  instanceOptions.value.map((i) => ({
+    value: i.id,
+    label: `${i.label || i.fqdn || i.id} ${
+      Number(i.sbc_dispatcher_setid) >= 1 ? `(setid ${i.sbc_dispatcher_setid})` : '(no setid)'
+    }`
+  }))
+)
 
 const showCreate = ref(false)
 const createBusy = ref(false)
@@ -329,13 +339,16 @@ onUnmounted(() => {
       </p>
       <label>
         Home instance
-        <select v-model="createForm.instance_id" required autocomplete="off">
-          <option disabled value="">Select instance…</option>
-          <option v-for="i in instanceOptions" :key="i.id" :value="i.id">
-            {{ i.label || i.fqdn || i.id }}
-            {{ Number(i.sbc_dispatcher_setid) >= 1 ? `(setid ${i.sbc_dispatcher_setid})` : '(no setid)' }}
-          </option>
-        </select>
+        <FormSelect
+          id="fleet-tenant-home-instance"
+          v-model="createForm.instance_id"
+          label="Home instance"
+          hide-label
+          hide-help
+          required
+          empty-text="Select instance…"
+          :options="instanceSelectOptions"
+        />
       </label>
       <label>
         Name (pkey)
@@ -570,9 +583,7 @@ onUnmounted(() => {
   gap: 0.25rem;
   font-size: 0.875rem;
 }
-/* Match text fields: native <select> otherwise grows tall (esp. macOS Safari/Chrome). */
-.create-panel input,
-.create-panel select {
+.create-panel input {
   display: block;
   width: 100%;
   box-sizing: border-box;
@@ -587,13 +598,7 @@ onUnmounted(() => {
   border: 1px solid var(--pbx-border, #e2e8f0);
   border-radius: 4px;
 }
-.create-panel select {
-  /* Keep one-line height (avoid multi-line expand look next to inputs) */
-  height: 2.25rem;
-  appearance: auto;
-}
-.create-panel input:focus,
-.create-panel select:focus {
+.create-panel input:focus {
   outline: none;
   border-color: var(--pbx-accent-bright, #3b82f6);
   box-shadow: 0 0 0 3px var(--pbx-focus-ring, rgba(59, 130, 246, 0.1));

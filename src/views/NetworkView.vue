@@ -11,7 +11,7 @@ import FormToggle from '@/components/forms/FormToggle.vue'
 import FormTimezoneSelect from '@/components/forms/FormTimezoneSelect.vue'
 import PanelBackLink from '@/components/PanelBackLink.vue'
 import { buildTimezoneOptions } from '@/utils/timezoneLabels'
-import { refreshCommitStatusUi } from '@/utils/commitStatus'
+import { notifyConfigSaved } from '@/utils/commitStatus'
 
 const toast = useToastStore()
 const auth = useAuthStore()
@@ -181,8 +181,7 @@ async function saveEdit(e) {
       body.sitename = editSitename.value?.trim() || null
     }
     await getApiClient().put('sysglobals', body)
-    toast.show('Network saved')
-    refreshCommitStatusUi()
+    notifyConfigSaved(toast, 'Network saved')
     await fetchData()
   } catch (err) {
     saveError.value = firstErrorMessage(err, 'Failed to save network')
@@ -249,6 +248,7 @@ onMounted(async () => {
           id="ip-sitename"
           v-model="editSitename"
           label="Site Name"
+          hide-help
           hint="Friendly Name for Home (solo). Not the hostname."
         />
         <FormReadonly id="ip-hostname" label="Hostname" :value="network?.hostname ?? '—'" />
@@ -257,6 +257,7 @@ onMounted(async () => {
           id="ip-staticipv4"
           v-model="editStaticipv4"
           label="Static IPv4"
+          hide-help
           hint="Secondary address on this host. Save adds it as /32 beside Local IP. Use Commit in the header to bind SIP. Leave blank to remove."
         />
         <FormReadonly id="ip-publicip" label="Public IP" :value="network?.public_ip ?? '—'" />
@@ -264,6 +265,7 @@ onMounted(async () => {
           id="ip-edomain"
           v-model="editEdomain"
           label="Override Public IP"
+          hide-help
           hint="Optional IP address or hostname to override the detected Public IP when Send Domain is YES. Leave blank to auto-detect."
         />
         <FormToggle
@@ -272,10 +274,11 @@ onMounted(async () => {
           label="Send Domain"
           yes-value="YES"
           no-value="NO"
+          hide-help
           hint="Send the public IP/hostname in outbound SIP/RTP headers. Leave YES behind NAT."
         />
         <FormReadonly id="ip-mac" label="MAC" :value="network?.mac ?? '—'" hide-help />
-        <FormField id="ip-dns" v-model="editDns" label="DNS servers" multiline :rows="6" />
+        <FormField id="ip-dns" v-model="editDns" label="DNS servers" multiline :rows="3" />
       </div>
 
       <h2 class="detail-heading">SIP Binding</h2>
@@ -454,13 +457,13 @@ onMounted(async () => {
 }
 
 .btn-primary {
-  background-color: #3b82f6;
+  background-color: #2563eb;
   color: white;
   border: none;
 }
 
 .btn-primary:hover:not(:disabled) {
-  background-color: #2563eb;
+  background-color: #1d4ed8;
 }
 
 .btn-secondary {
