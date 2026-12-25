@@ -4,9 +4,11 @@ import { getApiClient } from '@/api/client'
 import { useToastStore } from '@/stores/toast'
 import { firstErrorMessage } from '@/utils/formErrors'
 import FormField from '@/components/forms/FormField.vue'
+import FormToggle from '@/components/forms/FormToggle.vue'
 import ListLoadingState from '@/components/ListLoadingState.vue'
 import NavIcon from '@/components/NavIcon.vue'
 import { formatCdrCalldate } from '@/utils/formatCdrCalldate'
+import { applyMyDeskForm, isMyDeskDndSentinel, myDeskSaveBody } from '@/utils/myDeskForm'
 
 const toast = useToastStore()
 const loading = ref(true)
@@ -19,8 +21,15 @@ const cfim = ref('')
 const cfbs = ref('')
 const ringdelay = ref('')
 const dnd = ref(false)
+const dndYn = computed({
+  get: () => (dnd.value ? 'YES' : 'NO'),
+  set: (value) => {
+    dnd.value = value === 'YES'
+  }
+})
 const cellphone = ref('')
 const celltwin = ref('OFF')
+const hasCellphone = computed(() => String(cellphone.value ?? '').trim() !== '')
 const vmailfwd = ref('')
 const pin = ref('')
 const pinConfirm = ref('')
@@ -51,23 +60,19 @@ const deskLabel = computed(() => {
 })
 
 function isDndSentinel(value) {
-  const d = desk.value?.desk
-  const v = String(value ?? '').trim()
-  if (!v || !d) return false
-  return v === String(d.shortuid || '') || v === String(d.pkey || '')
+  return isMyDeskDndSentinel(value, desk.value?.desk)
 }
 
 function applyDesk(payload) {
   desk.value = payload
-  const nextDnd = Boolean(payload?.dnd)
-  const nextCfim = payload?.cfim ?? ''
-  cfim.value = nextDnd || isDndSentinel(nextCfim) ? '' : nextCfim
-  cfbs.value = payload?.cfbs ?? ''
-  ringdelay.value = payload?.ringdelay != null ? String(payload.ringdelay) : ''
-  dnd.value = nextDnd
-  cellphone.value = payload?.cellphone ?? ''
-  celltwin.value = payload?.celltwin || 'OFF'
-  vmailfwd.value = payload?.vmailfwd ?? ''
+  const form = applyMyDeskForm(payload)
+  cfim.value = form.cfim
+  cfbs.value = form.cfbs
+  ringdelay.value = form.ringdelay
+  dnd.value = form.dnd
+  cellphone.value = form.cellphone
+  celltwin.value = form.celltwin
+  vmailfwd.value = form.vmailfwd
 }
 
 async function loadDesk() {
@@ -86,18 +91,18 @@ async function saveDesk() {
   saveError.value = ''
   saving.value = true
   try {
-    const body = {
-      dnd: dnd.value,
-      cfbs: cfbs.value.trim() || null,
-      ringdelay: ringdelay.value === '' ? null : Number.parseInt(ringdelay.value, 10),
-      cellphone: cellphone.value.trim() || null,
-      celltwin: cellphone.value.trim() ? celltwin.value : 'OFF',
-      vmailfwd: vmailfwd.value.trim() || null
-    }
-    if (!dnd.value) {
-      const nextCfim = cfim.value.trim()
-      body.cfim = !nextCfim || isDndSentinel(nextCfim) ? null : nextCfim
-    }
+    const body = myDeskSaveBody(
+      {
+        dnd: dnd.value,
+        cfim: cfim.value,
+        cfbs: cfbs.value,
+        ringdelay: ringdelay.value,
+        cellphone: cellphone.value,
+        celltwin: celltwin.value,
+        vmailfwd: vmailfwd.value
+      },
+      desk.value?.desk
+    )
     applyDesk(await getApiClient().put('my-desk', body))
     toast.show('My desk saved')
   } catch (err) {
@@ -308,6 +313,10 @@ watch(dnd, (on) => {
   if (on || isDndSentinel(cfim.value)) cfim.value = ''
 })
 
+watch(cellphone, (val) => {
+  if (!String(val ?? '').trim()) celltwin.value = 'OFF'
+})
+
 onMounted(async () => {
   await loadDesk()
   await Promise.all([loadVoicemail(), loadRecordings(), loadCdr()])
@@ -349,21 +358,20 @@ onUnmounted(revokeAudio)
       <section class="card">
         <h2>Desk settings</h2>
         <form @submit.prevent="saveDesk">
-          <label class="check">
-            <input v-model="dnd" type="checkbox" />
-            Do not disturb
-          </label>
+          <FormToggle id="dnd" v-model="dndYn" label="Do not disturb" hide-help />
           <FormField id="cfim" v-model="cfim" label="Forward immediate" :disabled="dnd" hide-help />
           <FormField id="cfbs" v-model="cfbs" label="Forward busy / no answer" hide-help />
           <FormField id="ringdelay" v-model="ringdelay" label="Ring delay" hide-help />
           <FormField id="cellphone" v-model="cellphone" label="Cell phone" hide-help />
-          <label class="check">
-            Cell twin
-            <select v-model="celltwin">
-              <option value="OFF">OFF</option>
-              <option value="ON">ON</option>
-            </select>
-          </label>
+          <FormToggle
+            v-if="hasCellphone"
+            id="celltwin"
+            v-model="celltwin"
+            label="Cell twin"
+            yes-value="ON"
+            no-value="OFF"
+            hide-help
+          />
           <FormField id="vmailfwd" v-model="vmailfwd" label="Voicemail email" type="email" hide-help />
           <p v-if="saveError" class="error">{{ saveError }}</p>
           <div class="actions">
@@ -555,12 +563,6 @@ onUnmounted(revokeAudio)
 .pin-form .btn {
   align-self: flex-start;
   margin-top: 0.25rem;
-}
-.check {
-  display: flex;
-  gap: 0.5rem;
-  align-items: center;
-  margin: 0.5rem 0;
 }
 .btn,
 .btn-secondary {
