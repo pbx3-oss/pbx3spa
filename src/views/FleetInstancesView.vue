@@ -21,6 +21,7 @@ import {
   FLEET_ABILITY
 } from '@/config/fleetGatekeeper'
 import { instanceHealthBadge, probeRttLabel, instanceEgressBadge, freshestProbeAgeMs, formatProbeAge } from '@/utils/fleetInstanceHealth'
+import FormSelect from '@/components/forms/FormSelect.vue'
 
 const instances = ref([])
 const fleetTenants = ref([])
@@ -59,6 +60,32 @@ const provisionUri = ref('')
 
 const provisioningRow = computed(() =>
   instances.value.find((i) => i.id === provisioningId.value) || null
+)
+
+const ENVIRONMENT_OPTIONS = [
+  { value: 'lab', label: 'lab' },
+  { value: 'staging', label: 'staging' },
+  { value: 'production', label: 'production' }
+]
+
+const ENVIRONMENT_EDIT_OPTIONS = [
+  { value: '', label: 'None' },
+  ...ENVIRONMENT_OPTIONS
+]
+
+const registerSetidOptions = computed(() => [
+  { value: '', label: 'Unset' },
+  ...dispatcherSets.value.map((s) => ({
+    value: String(s.setid),
+    label: `set ${s.setid} (${s.destinations} dest)`
+  }))
+])
+
+const linkSetidOptions = computed(() =>
+  dispatcherSets.value.map((s) => ({
+    value: String(s.setid),
+    label: String(s.setid)
+  }))
 )
 
 async function load({ soft = false } = {}) {
@@ -581,20 +608,25 @@ onUnmounted(() => {
       </label>
       <label>
         Environment
-        <select v-model="reg.environment">
-          <option value="lab">lab</option>
-          <option value="staging">staging</option>
-          <option value="production">production</option>
-        </select>
+        <FormSelect
+          id="fleet-register-environment"
+          v-model="reg.environment"
+          label="Environment"
+          hide-label
+          hide-help
+          :options="ENVIRONMENT_OPTIONS"
+        />
       </label>
       <label>
         SBC dispatcher setid
-        <select v-model="reg.sbc_dispatcher_setid">
-          <option value="">— unset (provision / link later) —</option>
-          <option v-for="s in dispatcherSets" :key="s.setid" :value="String(s.setid)">
-            set {{ s.setid }} ({{ s.destinations }} dest)
-          </option>
-        </select>
+        <FormSelect
+          id="fleet-register-setid"
+          v-model="reg.sbc_dispatcher_setid"
+          label="SBC dispatcher setid"
+          hide-label
+          hide-help
+          :options="registerSetidOptions"
+        />
       </label>
       <label>
         SBC backend URI (optional)
@@ -712,12 +744,14 @@ onUnmounted(() => {
           </td>
           <td>
             <template v-if="editingId === i.id">
-              <select v-model="editDraft.environment" class="inline-input env-input">
-                <option value="">—</option>
-                <option value="lab">lab</option>
-                <option value="staging">staging</option>
-                <option value="production">production</option>
-              </select>
+              <FormSelect
+                id="fleet-edit-environment"
+                v-model="editDraft.environment"
+                label="Environment"
+                hide-label
+                hide-help
+                :options="ENVIRONMENT_EDIT_OPTIONS"
+              />
             </template>
             <template v-else>
               {{ i.environment || '—' }}
@@ -725,12 +759,15 @@ onUnmounted(() => {
           </td>
           <td class="cell-setid">
             <template v-if="linkingId === i.id">
-              <select v-model="linkSetid" class="inline-input setid-input">
-                <option disabled value="">Pick live set…</option>
-                <option v-for="s in dispatcherSets" :key="s.setid" :value="String(s.setid)">
-                  {{ s.setid }}
-                </option>
-              </select>
+              <FormSelect
+                id="fleet-link-setid"
+                v-model="linkSetid"
+                label="SBC dispatcher setid"
+                hide-label
+                hide-help
+                empty-text="Pick a set"
+                :options="linkSetidOptions"
+              />
               <p v-if="!dispatcherSets.length" class="setid-warn">
                 No live dispatcher sets loaded — refresh or check SBC API.
               </p>
@@ -965,7 +1002,6 @@ onUnmounted(() => {
   min-height: 2.25rem;
 }
 .register-box input:not([type='checkbox']),
-.register-box select,
 .inline-input {
   display: block;
   width: 100%;
@@ -981,20 +1017,7 @@ onUnmounted(() => {
   border: 1px solid var(--pbx-border, #e2e8f0);
   border-radius: 4px;
 }
-.register-box select {
-  /* Strip macOS native chrome (gradient + extra height). Match text inputs. */
-  height: 2.25rem;
-  appearance: none;
-  -webkit-appearance: none;
-  background-color: var(--pbx-panel, #fff);
-  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'><path d='M3 4.5 6 7.5 9 4.5' fill='none' stroke='%2364748b' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/></svg>");
-  background-repeat: no-repeat;
-  background-position: right 0.55rem center;
-  background-size: 0.75rem;
-  padding-right: 1.75rem;
-}
-.register-box input:not([type='checkbox']):focus,
-.register-box select:focus {
+.register-box input:not([type='checkbox']):focus {
   outline: none;
   border-color: var(--pbx-accent-bright, #3b82f6);
   box-shadow: 0 0 0 3px var(--pbx-focus-ring, rgba(59, 130, 246, 0.1));
@@ -1106,9 +1129,9 @@ onUnmounted(() => {
   width: 4.5rem;
   white-space: nowrap;
 }
-.setid-input,
-.env-input {
-  max-width: 4.5rem;
+.cell-setid :deep(.form-select),
+td :deep(.form-select) {
+  min-width: 7.5rem;
 }
 .muted {
   color: var(--pbx-text-muted);

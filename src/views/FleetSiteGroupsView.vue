@@ -12,6 +12,7 @@ import {
   FLEET_ABILITY,
   getFleetAbilities
 } from '@/config/fleetGatekeeper'
+import FormSelect from '@/components/forms/FormSelect.vue'
 
 const router = useRouter()
 const cohorts = ref([])
@@ -130,11 +131,18 @@ onMounted(load)
       </label>
       <label>
         Prefix width
-        <select v-model.number="createForm.prefix_width">
-          <option :value="2">2 digits</option>
-          <option :value="3">3 digits</option>
-          <option :value="4">4 digits</option>
-        </select>
+        <FormSelect
+          id="fleet-site-group-prefix-width"
+          v-model="createForm.prefix_width"
+          label="Prefix width"
+          hide-label
+          hide-help
+          :options="[
+            { value: '2', label: '2 digits' },
+            { value: '3', label: '3 digits' },
+            { value: '4', label: '4 digits' }
+          ]"
+        />
       </label>
       <p v-if="createError" class="error">{{ createError }}</p>
       <div class="create-actions">
@@ -222,9 +230,7 @@ onMounted(load)
   gap: 0.25rem;
   font-size: 0.875rem;
 }
-/* Match FleetTenants create-panel / FormField heights (native select otherwise tall on macOS). */
-.create-panel input,
-.create-panel select {
+.create-panel input {
   display: block;
   width: 100%;
   box-sizing: border-box;
@@ -239,12 +245,7 @@ onMounted(load)
   border: 1px solid var(--pbx-border, #e2e8f0);
   border-radius: 4px;
 }
-.create-panel select {
-  height: 2.25rem;
-  appearance: auto;
-}
-.create-panel input:focus,
-.create-panel select:focus {
+.create-panel input:focus {
   outline: none;
   border-color: var(--pbx-accent-bright, #3b82f6);
   box-shadow: 0 0 0 3px var(--pbx-focus-ring, rgba(59, 130, 246, 0.1));

@@ -7,6 +7,7 @@ import { loadTenantOptions } from '@/utils/loadTenantOptions'
 import { firstErrorMessage } from '@/utils/formErrors'
 import PanelBackLink from '@/components/PanelBackLink.vue'
 import DeleteConfirmModal from '@/components/DeleteConfirmModal.vue'
+import FormSelect from '@/components/forms/FormSelect.vue'
 
 const route = useRoute()
 const router = useRouter()
@@ -25,6 +26,10 @@ const tenantOptions = computed(() =>
   tenants.value
     .map((t) => ({ shortuid: t.shortuid, pkey: t.pkey ?? t.shortuid }))
     .filter((t) => t.shortuid)
+)
+
+const tenantSelectOptions = computed(() =>
+  tenantOptions.value.map((t) => ({ value: t.shortuid, label: t.pkey }))
 )
 
 async function fetchTenants() {
@@ -84,11 +89,14 @@ onMounted(fetchTenants)
 
     <label class="field">
       <span>Tenant</span>
-      <select v-model="cluster">
-        <option v-for="t in tenantOptions" :key="t.shortuid" :value="t.shortuid">
-          {{ t.pkey }}
-        </option>
-      </select>
+      <FormSelect
+        id="provision-stream-create-tenant"
+        v-model="cluster"
+        label="Tenant"
+        hide-label
+        hide-help
+        :options="tenantSelectOptions"
+      />
     </label>
     <label class="field">
       <span>Name</span>

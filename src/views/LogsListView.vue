@@ -6,6 +6,7 @@ import { useStickyFilter } from '@/composables/useStickyFilter'
 import { firstErrorMessage } from '@/utils/formErrors'
 import LogViewerModal from '@/components/LogViewerModal.vue'
 import ListLoadingState from '@/components/ListLoadingState.vue'
+import FormSelect from '@/components/forms/FormSelect.vue'
 
 const { filterText } = useStickyFilter('logs')
 const toast = useToastStore()
@@ -25,7 +26,7 @@ const archiveDownloading = ref(null)
 const sipStatus = ref(null)
 const sipLoading = ref(false)
 const sipBusy = ref(false)
-const sipTtl = ref(30)
+const sipTtl = ref('30')
 const sipPcap = ref(false)
 const sipError = ref('')
 
@@ -35,6 +36,13 @@ const ARCHIVE_CLASSES = [
   { value: 'cdr', label: 'CDR CSV' },
   { value: 'sip-text', label: 'SIP text' },
   { value: 'sip-pcap', label: 'SIP pcap' }
+]
+
+const SIP_TTL_OPTIONS = [
+  { value: '15', label: '15' },
+  { value: '30', label: '30' },
+  { value: '45', label: '45' },
+  { value: '60', label: '60' }
 ]
 
 /** Friendlier Local list labels (API path stays the key for download/view). */
@@ -113,7 +121,7 @@ async function armSip() {
   sipError.value = ''
   try {
     sipStatus.value = await getApiClient().post('syscommands/sipdebug/arm', {
-      ttl_minutes: sipTtl.value,
+      ttl_minutes: Number(sipTtl.value) || 30,
       pcap: sipPcap.value
     })
     toast.show('SIP debug armed')
@@ -286,17 +294,15 @@ onMounted(async () => {
         <div class="sip-options-row">
           <label class="class-label">
             TTL (min)
-            <select
-              v-model.number="sipTtl"
-              class="class-select"
+            <FormSelect
+              id="sip-debug-ttl"
+              v-model="sipTtl"
+              label="TTL (min)"
+              hide-label
+              hide-help
               :disabled="sipBusy || sipArmed"
-              aria-label="SIP debug TTL"
-            >
-              <option :value="15">15</option>
-              <option :value="30">30</option>
-              <option :value="45">45</option>
-              <option :value="60">60</option>
-            </select>
+              :options="SIP_TTL_OPTIONS"
+            />
           </label>
           <label class="sip-pcap-label">
             <input v-model="sipPcap" type="checkbox" :disabled="sipBusy || sipArmed" />
@@ -392,11 +398,14 @@ onMounted(async () => {
       <p class="toolbar archive-toolbar">
         <label class="class-label">
           Class
-          <select v-model="archiveClass" class="class-select" aria-label="Archive log class">
-            <option v-for="c in ARCHIVE_CLASSES" :key="c.value" :value="c.value">
-              {{ c.label }}
-            </option>
-          </select>
+          <FormSelect
+            id="archive-log-class"
+            v-model="archiveClass"
+            label="Archive log class"
+            hide-label
+            hide-help
+            :options="ARCHIVE_CLASSES"
+          />
         </label>
         <button type="button" class="btn btn-secondary" :disabled="archiveLoading" @click="loadArchive">
           Refresh
@@ -558,13 +567,9 @@ onMounted(async () => {
   font-size: 0.95rem;
   color: #475569;
 }
-.class-select {
-  padding: 0.35rem 0.5rem;
-  border: 1px solid #cbd5e1;
-  border-radius: 0.375rem;
-  background: #fff;
-  color: #0f172a;
-  min-width: 4.5rem;
+.class-label :deep(.form-select) {
+  min-width: 8.5rem;
+  width: auto;
 }
 .error,
 .empty {

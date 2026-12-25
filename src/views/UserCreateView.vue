@@ -253,18 +253,22 @@ onMounted(async () => {
 
       <section class="form-section">
         <h2 class="section-title">Abilities</h2>
+        <p class="hint">
+          Admin is the full instance and does not travel with a tenant. Tenant covers day-to-day
+          panels and Commit. Recordings is listen and download. Desk is My desk self-service.
+        </p>
         <div class="form-fields">
           <FormToggle
             id="abilityAdmin"
             :model-value="yn(abilityAdmin)"
-            label="Admin (full instance — not portable with tenant)"
+            label="Admin"
             hide-help
             @update:model-value="abilityAdmin = $event === 'YES'"
           />
           <FormToggle
             id="abilityTenant"
             :model-value="yn(abilityTenant)"
-            label="Tenant (day-to-day panels + Commit)"
+            label="Tenant"
             hide-help
             :disabled="abilityAdmin"
             @update:model-value="abilityTenant = $event === 'YES'"
@@ -272,7 +276,7 @@ onMounted(async () => {
           <FormToggle
             id="abilityRecordings"
             :model-value="yn(abilityRecordings)"
-            label="Recordings (listen / download)"
+            label="Recordings"
             hide-help
             :disabled="abilityAdmin"
             @update:model-value="abilityRecordings = $event === 'YES'"
@@ -280,7 +284,7 @@ onMounted(async () => {
           <FormToggle
             id="abilityDesk"
             :model-value="yn(abilityDesk)"
-            label="Desk (My desk self-service)"
+            label="Desk"
             hide-help
             @update:model-value="abilityDesk = $event === 'YES'"
           />

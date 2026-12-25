@@ -8,6 +8,7 @@ import { loadTenantOptions } from '@/utils/loadTenantOptions'
 import { firstErrorMessage } from '@/utils/formErrors'
 import DeleteConfirmModal from '@/components/DeleteConfirmModal.vue'
 import ListLoadingState from '@/components/ListLoadingState.vue'
+import FormSelect from '@/components/forms/FormSelect.vue'
 
 const route = useRoute()
 const router = useRouter()
@@ -37,6 +38,10 @@ const tenantPkeyLabel = computed(() => {
   const hit = tenantOptions.value.find((t) => t.shortuid === cluster.value)
   return hit?.pkey ?? cluster.value ?? '—'
 })
+
+const tenantSelectOptions = computed(() =>
+  tenantOptions.value.map((t) => ({ value: t.shortuid, label: t.pkey }))
+)
 
 /** Hide docs / junk that scandir may expose as "system" files. */
 function isListableStream(row) {
@@ -226,11 +231,14 @@ watch(cluster, (next, prev) => {
         <span class="toolbar-end">
           <label class="tenant-filter">
             Tenant
-            <select v-model="cluster" aria-label="Tenant">
-              <option v-for="t in tenantOptions" :key="t.shortuid" :value="t.shortuid">
-                {{ t.pkey }}
-              </option>
-            </select>
+            <FormSelect
+              id="provision-streams-tenant"
+              v-model="cluster"
+              label="Tenant"
+              hide-label
+              hide-help
+              :options="tenantSelectOptions"
+            />
           </label>
           <input
             v-model="filterText"
@@ -584,12 +592,12 @@ watch(cluster, (next, prev) => {
   font-size: 0.9rem;
   color: #475569;
 }
-.tenant-filter select {
-  padding: 0.45rem 0.6rem;
-  font-size: 0.9375rem;
-  border: 1px solid #e2e8f0;
-  border-radius: 0.375rem;
-  background: #fff;
+.tenant-filter :deep(.form-field) {
+  width: auto;
+}
+.tenant-filter :deep(.form-select) {
+  min-width: 10rem;
+  width: auto;
 }
 .add-btn {
   display: inline-block;

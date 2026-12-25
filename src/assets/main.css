@@ -357,3 +357,50 @@ samp {
 .list-header-title-row h1 {
   margin: 0;
 }
+
+/* List toolbars: keep Create/Export together; filter sits right and shows the full placeholder. */
+.list-view .list-header > .toolbar,
+.list-view > .toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 0.5rem 0.75rem;
+}
+.list-view .list-header > .toolbar .add-btn,
+.list-view .list-header > .toolbar .export-btn,
+.list-view .list-header > .header-actions .add-btn,
+.list-view .list-header > .header-actions .export-btn {
+  box-sizing: border-box;
+  height: 2.5rem;
+  display: inline-flex;
+  align-items: center;
+}
+.list-view .list-header > .toolbar .filter-input,
+.list-view > .toolbar .filter-input {
+  box-sizing: border-box;
+  margin-left: auto;
+  height: 2.5rem;
+  flex: 1 1 22rem;
+  min-width: min(100%, 18rem);
+  max-width: 32rem;
+  width: auto;
+  padding: 0.5rem 0.75rem;
+  font-size: 0.9375rem;
+  line-height: 1.25;
+}
+.list-view .list-header > .toolbar .toolbar-end {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.75rem;
+  margin-left: auto;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.list-view .list-header > .toolbar .toolbar-end .filter-input {
+  margin-left: 0;
+  flex: 1 1 16rem;
+  max-width: 24rem;
+}

@@ -18,6 +18,7 @@ import {
   FLEET_ABILITY,
   getFleetAbilities
 } from '@/config/fleetGatekeeper'
+import FormSelect from '@/components/forms/FormSelect.vue'
 
 const route = useRoute()
 const router = useRouter()
@@ -62,6 +63,13 @@ const availableTenants = computed(() => {
     return String(t.status || '').toLowerCase() !== 'decommissioned'
   })
 })
+
+const availableTenantOptions = computed(() =>
+  availableTenants.value.map((t) => ({
+    value: t.shortuid,
+    label: `${t.name} (${t.shortuid})`
+  }))
+)
 
 async function load() {
   if (!hasFleetGatekeeperToken()) {
@@ -266,12 +274,16 @@ onMounted(load)
         <form v-if="showAdd" class="add-form" @submit.prevent="submitAdd">
           <label>
             Tenant
-            <select v-model="addForm.tenant_shortuid" required>
-              <option disabled value="">Select…</option>
-              <option v-for="t in availableTenants" :key="t.shortuid" :value="t.shortuid">
-                {{ t.name }} ({{ t.shortuid }})
-              </option>
-            </select>
+            <FormSelect
+              id="fleet-site-group-add-tenant"
+              v-model="addForm.tenant_shortuid"
+              label="Tenant"
+              hide-label
+              hide-help
+              required
+              empty-text="Select tenant…"
+              :options="availableTenantOptions"
+            />
           </label>
           <label>
             Routing prefix
@@ -388,8 +400,7 @@ onMounted(load)
   max-width: 28rem;
 }
 .row input,
-.add-form input,
-.add-form select {
+.add-form input {
   display: block;
   box-sizing: border-box;
   margin: 0;
@@ -407,14 +418,11 @@ onMounted(load)
   flex: 1;
   min-width: 0;
 }
-.add-form select {
-  height: 2.25rem;
+.add-form :deep(.form-select) {
   min-width: 14rem;
-  appearance: auto;
 }
 .row input:focus,
-.add-form input:focus,
-.add-form select:focus {
+.add-form input:focus {
   outline: none;
   border-color: var(--pbx-accent-bright, #3b82f6);
   box-shadow: 0 0 0 3px var(--pbx-focus-ring, rgba(59, 130, 246, 0.1));

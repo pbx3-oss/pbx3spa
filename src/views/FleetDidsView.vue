@@ -20,6 +20,7 @@ import {
   canFleet,
   FLEET_ABILITY
 } from '@/config/fleetGatekeeper'
+import FormSelect from '@/components/forms/FormSelect.vue'
 
 const dids = ref([])
 const tenants = ref([])
@@ -44,6 +45,22 @@ const form = ref({
 })
 
 const OWNING = new Set(['active', 'reserved', 'porting'])
+
+const DELIVERY_OPTIONS = [
+  { value: 'singleton', label: 'Singleton' },
+  { value: 'block', label: 'Block' }
+]
+const STATUS_OPTIONS = [
+  { value: 'active', label: 'active' },
+  { value: 'reserved', label: 'reserved' },
+  { value: 'porting', label: 'porting' }
+]
+const tenantSelectOptions = computed(() =>
+  tenants.value.map((t) => ({
+    value: t.shortuid,
+    label: `${t.shortuid} / ${t.name}`
+  }))
+)
 
 function digitsOnly(value) {
   return String(value || '').replace(/\D+/g, '')
@@ -472,10 +489,14 @@ onMounted(load)
       </label>
       <label>
         Delivery
-        <select v-model="form.delivery">
-          <option value="singleton">Singleton</option>
-          <option value="block">Block</option>
-        </select>
+        <FormSelect
+          id="fleet-did-delivery"
+          v-model="form.delivery"
+          label="Delivery"
+          hide-label
+          hide-help
+          :options="DELIVERY_OPTIONS"
+        />
       </label>
       <label>
         Block prefix (E.164)
@@ -494,20 +515,27 @@ onMounted(load)
       </label>
       <label>
         Tenant
-        <select v-model="form.tenant_shortuid" required>
-          <option disabled value="">Select tenant…</option>
-          <option v-for="t in tenants" :key="t.shortuid" :value="t.shortuid">
-            {{ t.shortuid }} / {{ t.name }}
-          </option>
-        </select>
+        <FormSelect
+          id="fleet-did-tenant"
+          v-model="form.tenant_shortuid"
+          label="Tenant"
+          hide-label
+          hide-help
+          required
+          empty-text="Select tenant…"
+          :options="tenantSelectOptions"
+        />
       </label>
       <label>
         Status
-        <select v-model="form.status">
-          <option value="active">active</option>
-          <option value="reserved">reserved</option>
-          <option value="porting">porting</option>
-        </select>
+        <FormSelect
+          id="fleet-did-status"
+          v-model="form.status"
+          label="Status"
+          hide-label
+          hide-help
+          :options="STATUS_OPTIONS"
+        />
       </label>
       <label>
         Carrier
@@ -702,9 +730,7 @@ onMounted(load)
   font-size: 0.8rem;
   color: var(--pbx-text-muted);
 }
-/* Match FormField / FormSelect heights (native controls otherwise mis-size on macOS). */
-.assign-form input,
-.assign-form select {
+.assign-form input {
   display: block;
   width: 100%;
   box-sizing: border-box;
@@ -719,19 +745,12 @@ onMounted(load)
   border: 1px solid var(--pbx-border);
   border-radius: 0.375rem;
 }
-.assign-form select {
-  height: 2.5rem;
-  appearance: auto;
-  cursor: pointer;
-}
-.assign-form input:focus,
-.assign-form select:focus {
+.assign-form input:focus {
   outline: none;
   border-color: var(--pbx-accent-bright, #3b82f6);
   box-shadow: 0 0 0 3px var(--pbx-focus-ring, rgba(59, 130, 246, 0.1));
 }
-.assign-form input:disabled,
-.assign-form select:disabled {
+.assign-form input:disabled {
   background-color: var(--pbx-surface-subtle, #f8fafc);
   color: var(--pbx-text-muted, #64748b);
   cursor: not-allowed;
