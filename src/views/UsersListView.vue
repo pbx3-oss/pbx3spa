@@ -24,6 +24,10 @@ function abilitiesDisplay(abilities) {
   return abilities.join(', ')
 }
 
+function isAdminUser(u) {
+  return Array.isArray(u?.abilities) && u.abilities.includes('admin')
+}
+
 function deskDisplay(u) {
   const d = u?.desk
   if (!d) return '—'
@@ -93,6 +97,8 @@ async function loadUsers() {
 }
 
 function askConfirmDelete(id) {
+  const user = users.value.find((u) => u.id === id)
+  if (isAdminUser(user)) return
   confirmDeleteId.value = id
   deleteError.value = ''
 }
@@ -269,7 +275,14 @@ onMounted(loadUsers)
               </button>
             </td>
             <td>
+              <span
+                v-if="isAdminUser(u)"
+                class="action-locked"
+                title="Admin users cannot be deleted"
+                >—</span
+              >
               <button
+                v-else
                 type="button"
                 class="cell-link cell-link-delete cell-link-icon"
                 :title="deletingId === u.id ? 'Deleting…' : 'Delete user'"
@@ -437,6 +450,9 @@ onMounted(loadUsers)
 .cell-link-delete:disabled {
   opacity: 0.7;
   cursor: not-allowed;
+}
+.action-locked {
+  color: #94a3b8;
 }
 .action-icon-spin {
   animation: spin 0.8s linear infinite;

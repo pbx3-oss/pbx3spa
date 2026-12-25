@@ -10,7 +10,9 @@ const props = defineProps({
   /** Unique id for the toggle input (per page). */
   toggleId: { type: String, required: true },
   yesValue: { type: String, default: 'YES' },
-  noValue: { type: String, default: 'NO' }
+  noValue: { type: String, default: 'NO' },
+  /** When true, show the toggle but do not allow changing it. */
+  disabled: { type: Boolean, default: false }
 })
 
 const isActive = computed(() => model.value === props.yesValue)
@@ -33,6 +35,7 @@ const isActive = computed(() => model.value === props.yesValue)
         label="Active"
         :yes-value="yesValue"
         :no-value="noValue"
+        :disabled="disabled"
         hide-label
         aria-label="Active — enable or disable this record for call processing"
       />

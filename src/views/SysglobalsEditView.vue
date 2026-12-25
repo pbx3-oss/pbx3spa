@@ -7,11 +7,9 @@ import { useToastStore } from '@/stores/toast'
 import { firstErrorMessage } from '@/utils/formErrors'
 import FormField from '@/components/forms/FormField.vue'
 import FormReadonly from '@/components/forms/FormReadonly.vue'
-import FormSegmentedPill from '@/components/forms/FormSegmentedPill.vue'
+import FormToggle from '@/components/forms/FormToggle.vue'
 import PanelBackLink from '@/components/PanelBackLink.vue'
 import { refreshCommitStatusUi } from '@/utils/commitStatus'
-
-const ONOFF_OPTIONS = ['ON', 'OFF']
 
 const router = useRouter()
 const auth = useAuthStore()
@@ -414,12 +412,13 @@ onMounted(fetchSysglobal)
 
       <h2 class="detail-heading">Other</h2>
       <div class="form-fields">
-        <FormSegmentedPill
+        <FormToggle
           id="edit-cosstart"
           v-model="editCosstart"
           label="Class of Service"
           help-pkey="cosstart"
-          :options="ONOFF_OPTIONS"
+          yes-value="ON"
+          no-value="OFF"
         />
         <FormField id="edit-language" v-model="editLanguage" label="Language" />
         <FormField

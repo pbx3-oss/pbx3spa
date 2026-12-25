@@ -406,14 +406,6 @@ async function confirmAndDelete() {
 
           <h2 class="detail-heading">Settings</h2>
           <div class="form-fields">
-            <FormToggle
-              v-if="!isManufacturedFleetEgress"
-              id="edit-active"
-              v-model="editActive"
-              label="Active?"
-              yes-value="YES"
-              no-value="NO"
-            />
             <FormSelect
               v-if="editTechnology === 'SIP' && !isManufacturedFleetEgress"
               id="edit-pjsipreg"

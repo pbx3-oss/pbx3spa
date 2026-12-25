@@ -193,9 +193,10 @@ Customers define dial policy for **their** users (bar prefixes/ranges, etc.) via
 |--------|-----|
 | **Change own login password** | Any authenticated user — self-service; include in first-out |
 | **Create / edit users, abilities, `allowed_clusters`, desk link, revoke, force password refresh** | Instance **`admin` only** (2026-12-24). Tenant-managed desk users = later, if ticket load asks |
+| **Delete user** | Instance **`admin` only**. Users who currently have the **`admin` ability cannot be deleted** (SPA hides Delete; API `422`). Revoke remains allowed. Locked 2026-12-25 |
 | **Tenant-managed users** (revoke / reset / create peers) | **Not first-out** — deliberately omitted to avoid a second admin ladder. Revisit only if MSP ticket load demands **one** additive skill (still no nested hierarchy) |
 
-**Users panel:** System / `admin` only. No tenant “team admin” surface in first-out.
+**Users panel:** System / `admin` only. No tenant “team admin” surface in first-out. Users with the `admin` ability keep Edit and Revoke; Delete is not offered.
 
 ---
 
@@ -344,4 +345,4 @@ P5 (headroom / login homing) stays as written. This mini-project owns the desk F
 
 ---
 
-*Last updated: 2026-12-24 — My desk DND and Cell twin FormToggle pills on **`main`** (spa **#35**). 0ad desk-user self-service already on **`main`**: `users.extension_id`, `desk` ability, Users Create/Edit desk link, My desk self-service API + SPA.*
+*Last updated: 2026-12-25 — Users with the `admin` ability cannot be deleted (SPA hides Delete; API rejects). My desk DND and Cell twin FormToggle pills on **`main`** (spa **#35**). 0ad desk-user self-service already on **`main`**.*

@@ -75,11 +75,7 @@ function handleChange(event) {
       <FieldHelpIcon v-if="effectiveHelpPkey" :pkey="effectiveHelpPkey" />
     </label>
     <div class="form-field-input-wrapper">
-      <label
-        class="toggle-pill-ios"
-        :class="{ 'toggle-pill-disabled': disabled }"
-        :aria-label="ariaLabel || label"
-      >
+      <label class="toggle-pill-ios" :aria-label="ariaLabel || label">
         <input
           :id="id"
           type="checkbox"
@@ -128,6 +124,10 @@ function handleChange(event) {
   user-select: none;
 }
 
+.toggle-pill-ios:has(input:disabled) {
+  cursor: not-allowed;
+}
+
 .toggle-pill-ios input[type='checkbox'] {
   position: absolute;
   opacity: 0;
@@ -166,10 +166,6 @@ function handleChange(event) {
 
 .toggle-pill-ios input[type='checkbox']:focus + .toggle-pill-track {
   box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
-}
-
-.toggle-pill-ios.toggle-pill-disabled {
-  cursor: not-allowed;
 }
 
 .toggle-pill-ios input[type='checkbox']:disabled + .toggle-pill-track {
