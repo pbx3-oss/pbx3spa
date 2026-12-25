@@ -7,14 +7,11 @@ import { firstErrorMessage } from '@/utils/formErrors'
 import { useFleetPosture } from '@/composables/useFleetPosture'
 import FormField from '@/components/forms/FormField.vue'
 import FormReadonly from '@/components/forms/FormReadonly.vue'
-import FormSegmentedPill from '@/components/forms/FormSegmentedPill.vue'
+import FormToggle from '@/components/forms/FormToggle.vue'
 import FormTimezoneSelect from '@/components/forms/FormTimezoneSelect.vue'
 import PanelBackLink from '@/components/PanelBackLink.vue'
 import { buildTimezoneOptions } from '@/utils/timezoneLabels'
 import { refreshCommitStatusUi } from '@/utils/commitStatus'
-
-const YESNO_OPTIONS = ['YES', 'NO']
-const ICMP_OPTIONS = ['YES', 'NO'] // YES = allow ping
 
 const toast = useToastStore()
 const auth = useAuthStore()
@@ -269,11 +266,12 @@ onMounted(async () => {
           label="Override Public IP"
           hint="Optional IP address or hostname to override the detected Public IP when Send Domain is YES. Leave blank to auto-detect."
         />
-        <FormSegmentedPill
+        <FormToggle
           id="ip-sendedomain"
           v-model="editSendedomain"
           label="Send Domain"
-          :options="YESNO_OPTIONS"
+          yes-value="YES"
+          no-value="NO"
           hint="Send the public IP/hostname in outbound SIP/RTP headers. Leave YES behind NAT."
         />
         <FormReadonly id="ip-mac" label="MAC" :value="network?.mac ?? '—'" hide-help />
@@ -299,17 +297,19 @@ onMounted(async () => {
             label="Auth password"
             autocomplete="off"
           />
-          <FormSegmentedPill
+          <FormToggle
             id="ip-smtp-usetls"
             v-model="editSmtpUseTls"
             label="Use TLS"
-            :options="YESNO_OPTIONS"
+            yes-value="YES"
+            no-value="NO"
           />
-          <FormSegmentedPill
+          <FormToggle
             id="ip-smtp-usestarttls"
             v-model="editSmtpUseStarttls"
             label="Use STARTTLS"
-            :options="YESNO_OPTIONS"
+            yes-value="YES"
+            no-value="NO"
           />
         </div>
       </template>
@@ -327,11 +327,12 @@ onMounted(async () => {
 
       <h2 class="detail-heading">Ping (ICMP)</h2>
       <div class="form-fields">
-        <FormSegmentedPill
+        <FormToggle
           id="ip-icmp"
           v-model="editIcmp"
           label="Allow ping requests"
-          :options="ICMP_OPTIONS"
+          yes-value="YES"
+          no-value="NO"
         />
       </div>
 
