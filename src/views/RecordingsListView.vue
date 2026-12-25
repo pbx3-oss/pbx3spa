@@ -10,12 +10,15 @@
     <div class="filters">
       <label class="filter">
         <span class="filter-label">Tenant</span>
-        <select v-model="filterTenant" class="filter-input">
-          <option value="">All tenants</option>
-          <option v-for="t in tenantOptions" :key="t.shortuid" :value="t.shortuid">
-            {{ t.name }}
-          </option>
-        </select>
+        <FormSelect
+          id="recordings-tenant"
+          v-model="filterTenant"
+          label="Tenant"
+          hide-label
+          hide-help
+          empty-text="All tenants"
+          :options="tenantSelectOptions"
+        />
       </label>
       <label class="filter">
         <span class="filter-label">From</span>
@@ -192,6 +195,7 @@ import { useToastStore } from '@/stores/toast'
 import { useStickySort } from '@/composables/useStickyFilter'
 import { firstErrorMessage } from '@/utils/formErrors'
 import { loadTenantOptions } from '@/utils/loadTenantOptions'
+import FormSelect from '@/components/forms/FormSelect.vue'
 
 const toast = useToastStore()
 
@@ -235,6 +239,10 @@ const tenantOptions = computed(() => {
     a.name.localeCompare(b.name)
   )
 })
+
+const tenantSelectOptions = computed(() =>
+  tenantOptions.value.map((t) => ({ value: t.shortuid, label: t.name }))
+)
 
 const hasActiveFilter = computed(
   () =>
@@ -499,17 +507,18 @@ onBeforeUnmount(() => {
 
 .filter-input {
   box-sizing: border-box;
-  height: 2.375rem;
-  padding: 0.375rem 0.75rem;
+  height: 2.5rem;
+  padding: 0.5rem 0.75rem;
   font-size: 0.9375rem;
   line-height: 1.25;
   border: 1px solid #cbd5e1;
   border-radius: 0.375rem;
   background: white;
   color: #0f172a;
+  font-family: inherit;
 }
 
-select.filter-input {
+.filter :deep(.form-select) {
   min-width: 10rem;
 }
 
@@ -530,14 +539,17 @@ input[type='date'].filter-input::-webkit-datetime-edit {
 }
 
 .clear-btn {
-  padding: 0.45rem 0.9rem;
-  font-size: 0.875rem;
+  box-sizing: border-box;
+  height: 2.5rem;
+  padding: 0.5rem 0.75rem;
+  font-size: 0.9375rem;
   font-weight: 500;
   border-radius: 0.375rem;
   border: 1px solid #cbd5e1;
   background: white;
   color: #475569;
   cursor: pointer;
+  font-family: inherit;
 }
 
 .clear-btn:hover:not(:disabled) {
