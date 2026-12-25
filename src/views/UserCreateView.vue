@@ -5,6 +5,7 @@ import { getApiClient } from '@/api/client'
 import { useToastStore } from '@/stores/toast'
 import { fieldErrors } from '@/utils/formErrors'
 import FormField from '@/components/forms/FormField.vue'
+import FormToggle from '@/components/forms/FormToggle.vue'
 import PanelBackLink from '@/components/PanelBackLink.vue'
 import { loadTenantOptions } from '@/utils/loadTenantOptions'
 import { useUnsavedForm } from '@/composables/useUnsavedForm'
@@ -38,7 +39,9 @@ function extensionMatchesSelectedTenants(ext) {
     const pkey = String(t.pkey ?? '')
     const selected = keys.has(shortuid) || keys.has(pkey)
     if (!selected) return false
-    return cluster === shortuid || cluster === pkey || tenantPkey === pkey || tenantPkey === shortuid
+    return (
+      cluster === shortuid || cluster === pkey || tenantPkey === pkey || tenantPkey === shortuid
+    )
   })
 }
 
@@ -153,11 +156,20 @@ function goBack() {
   router.push({ name: 'users' })
 }
 
-function toggleCluster(id) {
+function yn(flag) {
+  return flag ? 'YES' : 'NO'
+}
+
+function tenantToggleLabel(t) {
+  const name = t.pkey || t.name || t.shortuid
+  return t.shortuid ? `${name} (${t.shortuid})` : String(name ?? '')
+}
+
+function setCluster(id, on) {
   const s = String(id)
   const i = selectedClusters.value.indexOf(s)
-  if (i >= 0) selectedClusters.value.splice(i, 1)
-  else selectedClusters.value.push(s)
+  if (on && i < 0) selectedClusters.value.push(s)
+  if (!on && i >= 0) selectedClusters.value.splice(i, 1)
 }
 
 onMounted(async () => {
@@ -224,37 +236,46 @@ onMounted(async () => {
 
       <section class="form-section">
         <h2 class="section-title">Abilities</h2>
-        <div class="field-row">
-          <input id="abilityAdmin" v-model="abilityAdmin" type="checkbox" />
-          <label for="abilityAdmin">Admin (full instance — not portable with tenant)</label>
-        </div>
-        <div class="field-row">
-          <input
+        <div class="form-fields">
+          <FormToggle
+            id="abilityAdmin"
+            :model-value="yn(abilityAdmin)"
+            label="Admin (full instance — not portable with tenant)"
+            hide-help
+            @update:model-value="abilityAdmin = $event === 'YES'"
+          />
+          <FormToggle
             id="abilityTenant"
-            v-model="abilityTenant"
-            type="checkbox"
+            :model-value="yn(abilityTenant)"
+            label="Tenant (day-to-day panels + Commit)"
+            hide-help
             :disabled="abilityAdmin"
+            @update:model-value="abilityTenant = $event === 'YES'"
           />
-          <label for="abilityTenant">Tenant (day-to-day panels + Commit)</label>
-        </div>
-        <div class="field-row">
-          <input
+          <FormToggle
             id="abilityRecordings"
-            v-model="abilityRecordings"
-            type="checkbox"
+            :model-value="yn(abilityRecordings)"
+            label="Recordings (listen / download)"
+            hide-help
             :disabled="abilityAdmin"
+            @update:model-value="abilityRecordings = $event === 'YES'"
           />
-          <label for="abilityRecordings">Recordings (listen / download)</label>
-        </div>
-        <div class="field-row">
-          <input id="abilityDesk" v-model="abilityDesk" type="checkbox" />
-          <label for="abilityDesk">Desk (My desk self-service)</label>
+          <FormToggle
+            id="abilityDesk"
+            :model-value="yn(abilityDesk)"
+            label="Desk (My desk self-service)"
+            hide-help
+            @update:model-value="abilityDesk = $event === 'YES'"
+          />
         </div>
       </section>
 
       <section class="form-section">
         <h2 class="section-title">Linked desk</h2>
-        <p class="hint">Optional for admin and tenant. Required when Desk is selected. One extension maps to one user.</p>
+        <p class="hint">
+          Optional for admin and tenant. Required when Desk is selected. One extension maps to one
+          user.
+        </p>
         <select id="extensionId" v-model="selectedExtensionId" class="select">
           <option value="">None</option>
           <option v-for="e in deskChoices" :key="e.id" :value="e.id">
@@ -265,19 +286,20 @@ onMounted(async () => {
 
       <section v-if="showClusterPicker" class="form-section">
         <h2 class="section-title">Allowed tenants</h2>
-        <p class="hint">Customer users are scoped to these clusters and should move with the tenant.</p>
+        <p class="hint">
+          Customer users are scoped to these clusters and should move with the tenant.
+        </p>
         <div v-if="!tenants.length" class="hint">No tenants loaded.</div>
-        <div v-for="t in tenants" :key="t.shortuid || t.pkey || t.id" class="field-row">
-          <input
+        <div v-else class="form-fields">
+          <FormToggle
+            v-for="t in tenants"
             :id="'cluster-' + (t.shortuid || t.pkey)"
-            type="checkbox"
-            :checked="selectedClusters.includes(String(t.shortuid || t.pkey))"
-            @change="toggleCluster(t.shortuid || t.pkey)"
+            :key="t.shortuid || t.pkey || t.id"
+            :model-value="selectedClusters.includes(String(t.shortuid || t.pkey)) ? 'YES' : 'NO'"
+            :label="tenantToggleLabel(t)"
+            hide-help
+            @update:model-value="setCluster(t.shortuid || t.pkey, $event === 'YES')"
           />
-          <label :for="'cluster-' + (t.shortuid || t.pkey)">
-            {{ t.pkey || t.name || t.shortuid }}
-            <span v-if="t.shortuid" class="muted">({{ t.shortuid }})</span>
-          </label>
         </div>
       </section>
 
@@ -325,22 +347,10 @@ onMounted(async () => {
   font-size: 0.875rem;
   color: #64748b;
 }
-.muted {
-  color: #94a3b8;
-  font-size: 0.8125rem;
-}
-.field-row {
+.form-fields {
   display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  margin-bottom: 0.35rem;
-}
-.field-row input[type='checkbox'] {
-  width: 1rem;
-  height: 1rem;
-}
-.field-row label {
-  font-size: 0.9375rem;
+  flex-direction: column;
+  gap: 0;
 }
 .select {
   min-width: 18rem;
