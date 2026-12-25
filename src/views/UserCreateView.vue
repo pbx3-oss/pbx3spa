@@ -188,6 +188,15 @@ onMounted(async () => {
     </PanelBackLink>
 
     <form class="create-form" @submit="onSubmit">
+      <p v-if="error" class="form-error">{{ error }}</p>
+
+      <div class="actions actions-top">
+        <button type="submit" :disabled="loading">
+          {{ loading ? 'Creating…' : 'Create' }}
+        </button>
+        <button type="button" class="secondary" @click="goBack">Cancel</button>
+      </div>
+
       <section class="form-section">
         <h2 class="section-title">Identity</h2>
         <FormField
@@ -303,13 +312,11 @@ onMounted(async () => {
         </div>
       </section>
 
-      <p v-if="error" class="form-error">{{ error }}</p>
-
-      <div class="form-actions">
-        <button type="button" class="btn-cancel" @click="goBack">Cancel</button>
-        <button type="submit" class="btn-submit" :disabled="loading">
+      <div class="actions">
+        <button type="submit" :disabled="loading">
           {{ loading ? 'Creating…' : 'Create' }}
         </button>
+        <button type="button" class="secondary" @click="goBack">Cancel</button>
       </div>
     </form>
   </div>
@@ -363,30 +370,37 @@ onMounted(async () => {
   color: #dc2626;
   font-size: 0.9375rem;
 }
-.form-actions {
+.actions {
   display: flex;
-  gap: 0.75rem;
-  margin-top: 0.5rem;
+  gap: 0.5rem;
 }
-.btn-cancel,
-.btn-submit {
-  padding: 0.5rem 1rem;
+.actions-top {
+  margin-bottom: 0.25rem;
+  padding-bottom: 1.25rem;
+  border-bottom: 1px solid #e2e8f0;
+}
+.actions button {
+  padding: 0.375rem 0.75rem;
+  font-size: 0.875rem;
+  font-weight: 500;
   border-radius: 0.375rem;
-  font-size: 0.9375rem;
   cursor: pointer;
 }
-.btn-cancel {
-  border: 1px solid #cbd5e1;
-  background: #fff;
-  color: #334155;
-}
-.btn-submit {
-  border: none;
-  background: #2563eb;
+.actions button[type='submit'] {
   color: #fff;
+  background: #2563eb;
+  border: none;
 }
-.btn-submit:disabled {
-  opacity: 0.6;
+.actions button[type='submit']:disabled {
+  opacity: 0.7;
   cursor: not-allowed;
+}
+.actions button.secondary {
+  color: #64748b;
+  background: transparent;
+  border: 1px solid #e2e8f0;
+}
+.actions button.secondary:hover {
+  background: #f1f5f9;
 }
 </style>
