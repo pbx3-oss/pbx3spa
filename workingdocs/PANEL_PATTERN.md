@@ -108,8 +108,8 @@ Some resources have **exactly two panels**: a **list** and a **detail** (view/ed
 
 - **Heading:** Resource name (e.g. "Asterisk Files").
 - **Toolbar:** Actions that apply to the list or system (e.g. **Commit**), not "Create". Omit Create if items are not user-created.
-- **Table:** Columns that identify each item (e.g. Filename, Read-only). At least one column is a **link to the detail** route (e.g. `router-link` with `name: 'resource-detail', params: { filename: row.filename }`).
-- **No Edit/Delete columns** if the detail view handles edit and there is no delete, or add an Edit link only if it matches your UX.
+- **Table:** Columns that identify each item (e.g. Filename, Read-only). Filename stays plain text. The **Edit** column uses the same SVG pencil as other lists and is the only link to the detail route.
+- **No Delete column** when the list cannot delete items.
 - Use **toast** for success/error (e.g. after Commit). Use **firstErrorMessage** for load errors.
 
 **Detail panel (`{Resource}DetailView.vue`):**

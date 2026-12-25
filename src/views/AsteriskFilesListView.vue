@@ -75,6 +75,22 @@ onMounted(async () => {
           <tr>
             <th>Filename</th>
             <th>Read-only</th>
+            <th class="th-actions" title="Edit">
+              <span class="action-icon" aria-hidden="true"
+                ><svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  width="1em"
+                  height="1em"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                >
+                  <path d="M17 3a2.85 2.85 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z" /></svg
+              ></span>
+            </th>
           </tr>
         </thead>
         <tbody>
@@ -83,15 +99,31 @@ onMounted(async () => {
             :key="f.filename"
             :class="{ 'list-row-readonly': f.readonly }"
           >
+            <td>{{ f.filename }}</td>
+            <td>{{ f.readonly ? 'Yes' : 'No' }}</td>
             <td>
               <router-link
                 :to="{ name: 'asterisk-file-detail', params: { filename: f.filename } }"
-                class="cell-link"
+                class="cell-link cell-link-icon"
+                :title="f.readonly ? 'View' : 'Edit'"
+                :aria-label="(f.readonly ? 'View ' : 'Edit ') + f.filename"
               >
-                {{ f.filename }}
+                <span class="action-icon" aria-hidden="true"
+                  ><svg
+                    xmlns="http://www.w3.org/2000/svg"
+                    width="1em"
+                    height="1em"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                  >
+                    <path d="M17 3a2.85 2.85 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z" /></svg
+                ></span>
               </router-link>
             </td>
-            <td>{{ f.readonly ? 'Yes' : 'No' }}</td>
           </tr>
         </tbody>
       </table>
@@ -168,11 +200,36 @@ onMounted(async () => {
   font-weight: 600;
   color: #0f172a;
 }
+.th-actions {
+  width: 3rem;
+  cursor: default;
+  white-space: nowrap;
+}
+.th-actions .action-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: #64748b;
+}
+.action-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
 .cell-link {
   color: #2563eb;
   text-decoration: none;
 }
+.cell-link-icon {
+  padding: 0.25rem;
+}
+.cell-link-icon .action-icon {
+  color: inherit;
+}
 .cell-link:hover {
   text-decoration: underline;
+}
+.table tbody tr:hover {
+  background: #f8fafc;
 }
 </style>
