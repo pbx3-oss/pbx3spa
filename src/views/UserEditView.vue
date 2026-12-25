@@ -5,6 +5,7 @@ import { getApiClient } from '@/api/client'
 import { useToastStore } from '@/stores/toast'
 import { fieldErrors, firstErrorMessage } from '@/utils/formErrors'
 import FormField from '@/components/forms/FormField.vue'
+import FormSelect from '@/components/forms/FormSelect.vue'
 import FormToggle from '@/components/forms/FormToggle.vue'
 import ListLoadingState from '@/components/ListLoadingState.vue'
 import PanelBackLink from '@/components/PanelBackLink.vue'
@@ -62,6 +63,13 @@ const deskChoices = computed(() => {
   if (abilityAdmin.value || selectedClusters.value.length === 0) return list
   return list.filter((e) => extensionMatchesSelectedTenants(e))
 })
+
+const deskSelectOptions = computed(() =>
+  deskChoices.value.map((e) => ({
+    value: String(e.id),
+    label: `${e.pkey} — ${e.desc || e.cname || e.shortuid} (${e.cluster})`
+  }))
+)
 
 function normalizeAbilities(raw) {
   if (Array.isArray(raw)) return raw.map(String)
@@ -359,12 +367,15 @@ onMounted(async () => {
             Optional for admin and tenant. Required when Desk is selected. One extension maps to one
             user.
           </p>
-          <select id="extensionId" v-model="selectedExtensionId" class="select">
-            <option value="">None</option>
-            <option v-for="e in deskChoices" :key="e.id" :value="e.id">
-              {{ e.pkey }} — {{ e.desc || e.cname || e.shortuid }} ({{ e.cluster }})
-            </option>
-          </select>
+          <FormSelect
+            id="extensionId"
+            v-model="selectedExtensionId"
+            label="Linked desk"
+            hide-label
+            hide-help
+            empty-text="None"
+            :options="deskSelectOptions"
+          />
         </section>
 
         <section v-if="showClusterPicker" class="form-section">
@@ -488,12 +499,6 @@ onMounted(async () => {
   display: flex;
   flex-direction: column;
   gap: 0;
-}
-.select {
-  min-width: 18rem;
-  padding: 0.45rem 0.6rem;
-  border: 1px solid #e2e8f0;
-  border-radius: 0.375rem;
 }
 .form-error {
   margin: 0;
