@@ -513,12 +513,18 @@ onMounted(async () => {
   min-width: 10rem;
 }
 .btn {
-  padding: 0.35rem 0.75rem;
+  box-sizing: border-box;
+  height: 2.5rem;
+  padding: 0.5rem 0.75rem;
   border-radius: 0.375rem;
   border: 1px solid #cbd5e1;
   background: #fff;
   color: #0f172a;
   cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  font: inherit;
+  font-size: 0.9375rem;
 }
 .btn:disabled {
   opacity: 0.55;
@@ -638,9 +644,14 @@ onMounted(async () => {
   color: #94a3b8;
 }
 .filter-input {
+  box-sizing: border-box;
   min-width: 16rem;
-  padding: 0.4rem 0.6rem;
+  height: 2.5rem;
+  padding: 0.5rem 0.75rem;
   border: 1px solid #cbd5e1;
   border-radius: 0.375rem;
+  font: inherit;
+  font-size: 0.9375rem;
+  line-height: 1.25;
 }
 </style>

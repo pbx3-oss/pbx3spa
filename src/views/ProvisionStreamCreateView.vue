@@ -135,7 +135,30 @@ onMounted(fetchTenants)
   margin-bottom: 1rem;
   max-width: 48rem;
 }
-.mono {
+.field input,
+.field textarea {
+  box-sizing: border-box;
+  width: 100%;
+  margin: 0;
+  padding: 0.5rem 0.75rem;
+  font: inherit;
+  font-size: 0.9375rem;
+  line-height: 1.25;
+  color: var(--pbx-text, #0f172a);
+  background: var(--pbx-panel, #ffffff);
+  border: 1px solid var(--pbx-border, #e2e8f0);
+  border-radius: 0.375rem;
+}
+.field input {
+  height: 2.5rem;
+}
+.field input:focus,
+.field textarea:focus {
+  outline: none;
+  border-color: var(--pbx-accent-bright, #3b82f6);
+  box-shadow: 0 0 0 3px var(--pbx-focus-ring, rgba(59, 130, 246, 0.1));
+}
+.field textarea.mono {
   font-family: var(--pbx-font-mono);
   font-size: 0.85rem;
 }
@@ -145,5 +168,29 @@ onMounted(fetchTenants)
 }
 .error {
   color: #b91c1c;
+}
+.btn {
+  box-sizing: border-box;
+  height: 2.5rem;
+  padding: 0.5rem 1rem;
+  border-radius: 0.375rem;
+  border: 1px solid #cbd5e1;
+  background: #fff;
+  color: #0f172a;
+  cursor: pointer;
+  font: inherit;
+  font-size: 0.9375rem;
+}
+.btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+.btn.btn-primary {
+  background: #2563eb;
+  color: #fff;
+  border-color: #2563eb;
+}
+.btn.btn-primary:hover:not(:disabled) {
+  background: #1d4ed8;
 }
 </style>
