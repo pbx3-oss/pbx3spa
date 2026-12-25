@@ -355,7 +355,7 @@ watch(cluster, (next, prev) => {
         </thead>
         <tbody>
           <tr v-for="row in sortedRows" :key="row.source + ':' + row.name">
-            <td class="cell-immutable" title="Immutable">{{ row.name }}</td>
+            <td>{{ row.name }}</td>
             <td>{{ sourceLabel(row) }}</td>
             <td>{{ row.refcount ?? 0 }}</td>
             <td>{{ row.notes || '—' }}</td>
@@ -490,10 +490,6 @@ watch(cluster, (next, prev) => {
   font-weight: 600;
   color: #475569;
   background: #f8fafc;
-}
-.cell-immutable {
-  color: var(--pbx-text-muted);
-  background: transparent;
 }
 .th-sortable {
   cursor: pointer;
