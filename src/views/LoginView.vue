@@ -1132,7 +1132,6 @@ async function onSubmit(e) {
   line-height: 1.4;
 }
 .dev-api-hint .mono {
-  font-family: ui-monospace, monospace;
   word-break: break-all;
 }
 .instance-section {

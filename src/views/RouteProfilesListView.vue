@@ -383,7 +383,6 @@ onMounted(load)
   font-size: 0.7em;
 }
 .cell-immutable {
-  font-family: ui-monospace, monospace;
   font-size: 0.85em;
 }
 .cell-link {

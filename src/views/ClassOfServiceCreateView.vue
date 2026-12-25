@@ -254,6 +254,7 @@ async function onSubmit(e) {
           label="Dialplan"
           help-pkey="cosdialplan"
           multiline
+          datablock
           :rows="10"
           placeholder="Space-separated Asterisk patterns (required)"
           :required="true"

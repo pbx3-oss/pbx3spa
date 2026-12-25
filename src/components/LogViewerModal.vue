@@ -281,7 +281,7 @@ watch(
   padding: 0;
   background: #1e293b;
   color: #e2e8f0;
-  font-family: 'Courier New', monospace;
+  font-family: var(--pbx-font-mono);
   font-size: 0.875rem;
   line-height: 1.5;
 }

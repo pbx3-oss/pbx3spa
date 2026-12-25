@@ -294,6 +294,7 @@ const showUid = computed(() => {
               label="Dialplan (required)"
               help-pkey="cosdialplan"
               multiline
+              datablock
               :rows="3"
               placeholder="Space-separated Asterisk patterns (e.g. _070. _001268.)"
               :required="true"

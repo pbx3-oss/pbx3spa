@@ -377,10 +377,17 @@ const panelTitleTenantSuffix = computed(() => {
           v-model="editExtcode"
           label="Extension code"
           multiline
+          datablock
           :rows="20"
           placeholder="Asterisk extensions.conf code"
         />
-        <FormReadonly v-else id="extcode" label="Extension code" :value="app?.extcode ?? ''" />
+        <FormReadonly
+          v-else
+          id="extcode"
+          label="Extension code"
+          :value="app?.extcode ?? ''"
+          datablock
+        />
       </div>
 
       <div class="edit-actions">

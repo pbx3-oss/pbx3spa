@@ -502,6 +502,7 @@ async function confirmAndDelete() {
                 type="text"
                 placeholder="Thin overlay fragment (type= + keys)"
                 :multiline="true"
+                datablock
                 :rows="8"
               />
             </div>

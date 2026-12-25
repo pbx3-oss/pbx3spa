@@ -79,13 +79,13 @@
           </thead>
           <tbody>
             <tr v-for="backup in sortedBackups" :key="backup.backup_stamp || backup.filename">
-              <td class="mono col-created" :title="backup.created_at">
+              <td class="col-created" :title="backup.created_at">
                 {{ backup.created_at || '—' }}
               </td>
-              <td class="mono col-archive" :title="backup.backup_stamp">
+              <td class="col-archive" :title="backup.backup_stamp">
                 {{ backup.backup_stamp || '—' }}
               </td>
-              <td class="mono col-file" :title="fileLabel(backup)">
+              <td class="col-file" :title="fileLabel(backup)">
                 {{ fileLabel(backup) }}
                 <span v-if="backup.source === 's3' && !backup.has_local" class="source-tag" title="Archive only on S3"
                   >S3</span
@@ -761,10 +761,6 @@ onMounted(() => {
   line-height: 1.45;
 }
 
-.backup-list .mono {
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-  font-size: 0.875rem;
-}
 
 .backup-actions {
   display: flex;

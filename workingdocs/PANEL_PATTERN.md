@@ -8,6 +8,7 @@
 - **You must use the reusable form components** for all form fields: `FormField`, `FormSelect`, `FormToggle`, `FormReadonly` (from `src/components/forms/`). Do not use raw `<label>` + `<input>` / `<select>` for fields that these components can represent. Use them so that layout, accessibility, and behaviour stay consistent across panels.
 - **Dropdown / select height:** Always use **`FormSelect`**. Do **not** invent a panel-local `<select>` or custom `.pick-select` — native selects mis-size on macOS and will not match FormField input height (`min-height` / `height: 2.5rem` is locked in `FormSelect.vue`).
 - **Typography must match the SPA shell:** Page title = list/detail **`h1`** / **`.detail-panel-title`**. Intro / subtitle = **`.list-legend`** (global muted copy). Section titles = **`h2.detail-heading`** (global ~1.25rem / weight 600 — see `main.css`). Field labels and values = **`FormField` / `FormSelect` / `FormReadonly`** label + control styles only — do **not** restyle labels as uppercase microcaps, monospace “SIP USER” blocks, or one-off `.setup-h` / `.pick-label` / `.caller-meta dt` fonts.
+- **Monospace is for datablocks only:** Lists, labels, filenames, dates, UIDs, and prose textareas use the SPA system UI font. Use tabular numbers (`font-variant-numeric: tabular-nums`) when digits should line up. Keep `--pbx-font-mono` for datablocks: provision-stream / Asterisk file bodies, overlays, Custom App code, CoS dialplan, log viewer text, and similar raw dumps. Mark those editors with **`FormField` / `FormReadonly` `datablock`**.
 - **Primary action buttons are blue:** Save, Create, Refresh, and other **primary** actions use **white text on `#2563eb`** (hover `#1d4ed8`) — same as `button[type=submit]` in edit panels. **Cancel / secondary** = outline / muted. **Delete** = red filled (`#dc2626`). Do not ship primary actions as grey outline buttons.
 - **Editable fields must match the API:** Create and Edit panels must expose **every** field the API accepts. Do not omit fields. Before building or refactoring a panel, **cross-reference with the API**: list all fields from the backend controller’s create/update validation (e.g. `updateableColumns` in PHP, or request rules) and optionally the resource’s schema (e.g. `full_schema.sql`). For each field, add a corresponding FormField, FormSelect, or FormToggle (editable), or FormReadonly (read-only on Edit). See **API field parity (editable fields)** and **Field parity checklist** below.
 - This pattern also uses the `useFormValidation` composable where validation is needed.
@@ -1723,6 +1724,7 @@ catch (err) {
   - Standard tables (black text): `0.9375rem` (15px) — used in most list views (Extensions, Devices, etc.)
   - Tables with blue selectable/clickable fields: `1rem` (16px) — used in Logs and Asterisk Files panels where links/selectable items use `#2563eb` (blue). The larger size improves readability with blue text.
 - **Filter input font size**: Matches the table font size for the panel (`0.9375rem` or `1rem`)
+- **Font family**: System UI stack from `main.css`. Monospace (`--pbx-font-mono`) only in datablocks. Tables use tabular numbers so dates and identifiers align without a monospace face.
 
 ### Colors
 
@@ -1744,6 +1746,7 @@ catch (err) {
   - Standard tables (black text): `0.9375rem` (15px) — used in most list views (Extensions, Devices, etc.)
   - Tables with blue selectable/clickable fields: `1rem` (16px) — used in Logs and Asterisk Files panels where links/selectable items use `#2563eb` (blue). The larger size improves readability with blue text.
 - **Filter input font size**: Matches the table font size for the panel (`0.9375rem` or `1rem`)
+- **Font family**: System UI stack from `main.css`. Monospace (`--pbx-font-mono`) only in datablocks. Tables use tabular numbers so dates and identifiers align without a monospace face.
 
 ### Borders & Shadows
 

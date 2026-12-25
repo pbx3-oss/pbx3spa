@@ -70,7 +70,7 @@
         </thead>
         <tbody>
           <tr v-for="snapshot in sortedSnapshots" :key="snapshot.filename">
-            <td class="mono">{{ snapshot.filename }}</td>
+            <td>{{ snapshot.filename }}</td>
             <td>{{ snapshot.date }}</td>
             <td>{{ formatBytes(snapshot.filesize) }}</td>
             <td class="cell-actions">
@@ -528,10 +528,6 @@ onMounted(() => {
   border-radius: 0.25rem;
 }
 
-.snapshot-list .mono {
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-  font-size: 0.875rem;
-}
 
 .snapshot-actions {
   display: flex;

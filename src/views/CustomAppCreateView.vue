@@ -283,6 +283,7 @@ onMounted(async () => {
           label="Extension code"
           :model-value="extcode"
           multiline
+          datablock
           :rows="20"
           placeholder="Asterisk extensions.conf code"
           @update:model-value="(v) => (extcode.value = v)"

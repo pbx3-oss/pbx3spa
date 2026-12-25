@@ -36,6 +36,7 @@
   --pbx-danger: #dc2626;
   --pbx-danger-muted: #b91c1c;
   --pbx-focus-ring: rgba(59, 130, 246, 0.1);
+  --pbx-font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
   /** AppLayout: approximate topbar block height — cap scroll area max-height */
   --pbx-layout-topbar: 3.5rem;
 }
@@ -59,6 +60,16 @@ body {
 #app {
   min-height: 100vh;
   background-color: var(--pbx-canvas);
+}
+
+/* Lists and labels use the shell font. Datablocks opt in with --pbx-font-mono. */
+table {
+  font-variant-numeric: tabular-nums;
+}
+code,
+kbd,
+samp {
+  font-family: inherit;
 }
 
 /* Shell keyboard focus — sidebar + top bar (SPA_SHELL_ROADMAP stage 2 #1) */

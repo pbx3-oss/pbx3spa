@@ -128,7 +128,7 @@ onMounted(fetchTenants)
   max-width: 48rem;
 }
 .mono {
-  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-family: var(--pbx-font-mono);
   font-size: 0.85rem;
 }
 .hint {

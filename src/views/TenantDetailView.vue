@@ -523,6 +523,7 @@ async function confirmAndDelete() {
               type="text"
               placeholder="Thin overlay fragment ([park-$clstshortuid] + keys)"
               :multiline="true"
+              datablock
               :rows="8"
             />
           </div>

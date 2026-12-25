@@ -94,6 +94,7 @@ watch(filename, loadFile)
             :model-value="content"
             label="Contents"
             multiline
+            datablock
             :rows="24"
             disabled
             hint="Read-only — this file cannot be edited here."
@@ -117,6 +118,7 @@ watch(filename, loadFile)
             v-model="editContent"
             label="Contents"
             multiline
+            datablock
             :rows="24"
           />
         </div>
@@ -202,7 +204,7 @@ watch(filename, loadFile)
 }
 .body-field :deep(.form-input-textarea) {
   min-height: 28rem;
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-family: var(--pbx-font-mono);
   font-size: 0.85rem;
   line-height: 1.45;
 }

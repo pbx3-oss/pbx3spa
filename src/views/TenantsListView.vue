@@ -406,8 +406,8 @@ onMounted(async () => {
         <tbody>
           <tr v-for="t in sortedTenants" :key="t.pkey">
             <td>{{ t.pkey }}</td>
-            <td class="mono">{{ t.shortuid != null && t.shortuid !== '' ? t.shortuid : '—' }}</td>
-            <td class="mono fqdn-cell">
+            <td>{{ t.shortuid != null && t.shortuid !== '' ? t.shortuid : '—' }}</td>
+            <td class="fqdn-cell">
               <button
                 v-if="tenantFqdn(t)"
                 type="button"
@@ -579,7 +579,6 @@ onMounted(async () => {
   border: none;
   background: none;
   font: inherit;
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
   color: var(--pbx-link, #2563eb);
   cursor: pointer;
   text-align: left;
@@ -734,8 +733,5 @@ onMounted(async () => {
 .filter-input:focus {
   outline: none;
   border-color: #2563eb;
-}
-.mono {
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 }
 </style>

@@ -383,7 +383,7 @@ onMounted(() => {
 .recovery-list {
   margin: 0;
   padding-left: 1.25rem;
-  font-family: ui-monospace, monospace;
+  font-variant-numeric: tabular-nums;
 }
 .spaced {
   margin-top: 1.5rem;

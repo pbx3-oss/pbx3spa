@@ -183,7 +183,6 @@ watch(open, (isOpen) => {
   color: #64748b;
 }
 .field-help-pkey code {
-  font-family: ui-monospace, monospace;
   font-size: 0.8125rem;
   color: #475569;
 }

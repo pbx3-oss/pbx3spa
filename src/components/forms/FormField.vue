@@ -87,6 +87,11 @@ const props = defineProps({
     type: Boolean,
     default: false
   },
+  /** Monospace datablock editor (provision streams, overlays, dialplan, file bodies). */
+  datablock: {
+    type: Boolean,
+    default: false
+  },
   /** Rows for textarea when multiline is true. */
   rows: {
     type: Number,
@@ -186,6 +191,7 @@ function handleBlur() {
         :class="{
           'form-input': true,
           'form-input-textarea': true,
+          'form-input-datablock': datablock,
           'form-input-error': hasError,
           'form-input-valid': isValid
         }"
@@ -255,7 +261,10 @@ function handleBlur() {
 .form-input-textarea {
   min-height: 8em;
   resize: vertical;
-  font-family: ui-monospace, monospace;
+  font-family: inherit;
+}
+.form-input-datablock {
+  font-family: var(--pbx-font-mono);
 }
 
 .form-input:focus {

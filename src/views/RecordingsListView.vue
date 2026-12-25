@@ -61,7 +61,7 @@
     <div v-if="nowPlaying || fetchStatus" class="player">
       <div class="player-meta">
         <template v-if="nowPlaying">
-          <strong>Playing:</strong> <span class="mono">{{ nowPlaying.filename }}</span>
+          <strong>Playing:</strong> <span>{{ nowPlaying.filename }}</span>
         </template>
         <span v-else-if="fetchStatus" class="fetch-status">{{ fetchStatus }}</span>
       </div>
@@ -128,10 +128,10 @@
         </thead>
         <tbody>
           <tr v-for="rec in sortedRecordings" :key="rec.id" :class="{ playing: nowPlaying?.id === rec.id }">
-            <td class="mono" :title="rec.created_at || ''">{{ formatDate(rec) }}</td>
+            <td :title="rec.created_at || ''">{{ formatDate(rec) }}</td>
             <td :title="rec.tenant">{{ rec.tenant_name || rec.tenant }}</td>
-            <td class="mono">{{ rec.callerid || '—' }}</td>
-            <td class="mono">{{ rec.dnid || '—' }}</td>
+            <td>{{ rec.callerid || '—' }}</td>
+            <td>{{ rec.dnid || '—' }}</td>
             <td>
               <span v-if="rec.queue">{{ rec.queue }}<span v-if="rec.extension"> / {{ rec.extension }}</span></span>
               <span v-else-if="rec.is_queue" class="muted">queue</span>
@@ -582,10 +582,6 @@ input[type='date'].filter-input::-webkit-datetime-edit {
   color: #64748b;
 }
 
-.mono {
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-  font-size: 0.875rem;
-}
 
 .muted {
   color: #94a3b8;

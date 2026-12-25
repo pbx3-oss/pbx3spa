@@ -1017,6 +1017,7 @@ const panelTitleTenantSuffix = computed(() => {
                 hide-help
                 hint="System #INCLUDEs first, then Customer site.… fragments. Softkey *.Fkey includes are ignored. Prefer $… symbolics for secrets."
                 :multiline="true"
+                datablock
                 :rows="6"
                 class="provision-stream-field"
               />
@@ -1236,6 +1237,7 @@ const panelTitleTenantSuffix = computed(() => {
               type="text"
               placeholder="Thin overlay fragment (type= + keys)"
               :multiline="true"
+              datablock
               :rows="8"
             />
           </div>

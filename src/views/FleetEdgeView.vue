@@ -824,7 +824,6 @@ h1 {
   font-size: 0.875rem;
 }
 .mono {
-  font-family: ui-monospace, monospace;
   font-size: 0.9rem;
   margin: 0;
 }

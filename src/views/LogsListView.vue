@@ -418,7 +418,7 @@ onMounted(async () => {
         <tbody>
           <tr v-for="obj in archiveObjects" :key="obj.key">
             <td class="log-path">{{ obj.basename }}</td>
-            <td class="mono">{{ obj.stamp }}</td>
+            <td>{{ obj.stamp }}</td>
             <td class="size-col">{{ formatSize(obj.size) }}</td>
             <td class="actions-col">
               <button
@@ -566,10 +566,6 @@ onMounted(async () => {
   color: #0f172a;
   min-width: 4.5rem;
 }
-.mono {
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-  font-size: 0.9rem;
-}
 .error,
 .empty {
   margin-top: 0;
@@ -612,10 +608,6 @@ onMounted(async () => {
   cursor: default;
   opacity: 0.6;
 }
-.log-path {
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-  font-size: 0.9rem;
-}
 .missing-badge {
   margin-left: 0.5rem;
   color: #94a3b8;
@@ -623,7 +615,8 @@ onMounted(async () => {
 }
 .download-btn {
   padding: 0.25rem 0.6rem;
-  font-size: 0.875rem;
+  font-family: inherit;
+  font-size: inherit;
   border: 1px solid #cbd5e1;
   border-radius: 0.375rem;
   background: #fff;

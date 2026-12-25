@@ -558,6 +558,7 @@ const panelTitleTenantSuffix = computed(() => {
               type="text"
               placeholder="Thin overlay fragment (key=value lines)"
               :multiline="true"
+              datablock
               :rows="8"
             />
           </div>
