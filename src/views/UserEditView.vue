@@ -288,6 +288,13 @@ onMounted(async () => {
 
     <template v-else>
       <form class="edit-form" @submit="onSaveProfile">
+        <p v-if="saveError" class="form-error">{{ saveError }}</p>
+
+        <div class="edit-actions edit-actions-top">
+          <button type="submit" :disabled="saving">{{ saving ? 'Saving…' : 'Save' }}</button>
+          <button type="button" class="secondary" @click="goBack">Cancel</button>
+        </div>
+
         <section class="form-section">
           <h2 class="section-title">Identity</h2>
           <FormField
@@ -379,13 +386,9 @@ onMounted(async () => {
           </div>
         </section>
 
-        <p v-if="saveError" class="form-error">{{ saveError }}</p>
-
-        <div class="form-actions">
-          <button type="button" class="btn-cancel" @click="goBack">Cancel</button>
-          <button type="submit" class="btn-submit" :disabled="saving">
-            {{ saving ? 'Saving…' : 'Save' }}
-          </button>
+        <div class="edit-actions">
+          <button type="submit" :disabled="saving">{{ saving ? 'Saving…' : 'Save' }}</button>
+          <button type="button" class="secondary" @click="goBack">Cancel</button>
         </div>
       </form>
 
@@ -502,19 +505,44 @@ onMounted(async () => {
   gap: 0.75rem;
   margin-top: 0.5rem;
 }
-.btn-cancel,
+.edit-actions {
+  display: flex;
+  gap: 0.5rem;
+}
+.edit-actions-top {
+  margin-bottom: 0.25rem;
+  padding-bottom: 1.25rem;
+  border-bottom: 1px solid #e2e8f0;
+}
+.edit-actions button {
+  padding: 0.375rem 0.75rem;
+  font-size: 0.875rem;
+  font-weight: 500;
+  border-radius: 0.375rem;
+  cursor: pointer;
+}
+.edit-actions button[type='submit'] {
+  color: #fff;
+  background: #2563eb;
+  border: none;
+}
+.edit-actions button[type='submit']:disabled {
+  opacity: 0.7;
+  cursor: not-allowed;
+}
+.edit-actions button.secondary {
+  color: #64748b;
+  background: transparent;
+  border: 1px solid #e2e8f0;
+}
+.edit-actions button.secondary:hover {
+  background: #f1f5f9;
+}
 .btn-submit {
   padding: 0.5rem 1rem;
   border-radius: 0.375rem;
   font-size: 0.9375rem;
   cursor: pointer;
-}
-.btn-cancel {
-  border: 1px solid #cbd5e1;
-  background: #fff;
-  color: #334155;
-}
-.btn-submit {
   border: none;
   background: #2563eb;
   color: #fff;
