@@ -1,5 +1,5 @@
 <script setup>
-import { ref, onMounted, onUnmounted, watch } from 'vue'
+import { ref, computed, onMounted, onUnmounted, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { getApiClient } from '@/api/client'
 import { useToastStore } from '@/stores/toast'
@@ -7,6 +7,23 @@ import { useUnsavedFormStore } from '@/stores/unsavedForm'
 import { firstErrorMessage } from '@/utils/formErrors'
 import ConfirmModal from '@/components/ConfirmModal.vue'
 import { COMMIT_STATUS_REFRESH_EVENT } from '@/utils/commitStatus'
+
+/** Panels that hide a clean Commit button. Dirty Commit stays visible so pending applies are not lost. */
+const COMMIT_HIDDEN_WHEN_CLEAN_PREFIXES = [
+  '/backup',
+  '/snapshots',
+  '/certificates',
+  '/firewall',
+  '/fail2ban',
+  '/factory-reset',
+  '/help-messages',
+  '/logs',
+  '/recordings',
+  '/cdr',
+  '/users',
+  '/clidblocks',
+  '/provision-streams'
+]
 
 const route = useRoute()
 const toast = useToastStore()
@@ -16,6 +33,15 @@ const commitDirty = ref(false)
 const actionBusy = ref(false)
 const showUnsavedWarn = ref(false)
 const showCommitConfirm = ref(false)
+
+const hideWhenClean = computed(() => {
+  const path = route.path.replace(/\/$/, '') || '/'
+  return COMMIT_HIDDEN_WHEN_CLEAN_PREFIXES.some(
+    (prefix) => path === prefix || path.startsWith(prefix + '/')
+  )
+})
+
+const showCommitButton = computed(() => !hideWhenClean.value || commitDirty.value)
 
 async function fetchCommitStatus() {
   try {
@@ -82,6 +108,7 @@ defineExpose({ refreshCommitStatus: fetchCommitStatus })
 
 <template>
   <button
+    v-if="showCommitButton"
     type="button"
     class="commit-btn"
     :class="{ 'commit-btn-dirty': commitDirty }"

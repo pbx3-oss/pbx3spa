@@ -24,7 +24,7 @@ import { useFleetPosture } from '@/composables/useFleetPosture'
 import { useFormValidation } from '@/composables/useFormValidation'
 import { validateExtensionPkey } from '@/utils/validation'
 import { useUnsavedForm } from '@/composables/useUnsavedForm'
-import { refreshCommitStatusUi } from '@/utils/commitStatus'
+import { notifyConfigSaved } from '@/utils/commitStatus'
 const route = useRoute()
 const auth = useAuthStore()
 const { loadFleetPosture, isFleetNode } = useFleetPosture()
@@ -538,8 +538,7 @@ async function saveEdit(e) {
     await fetchExtension()
     await fetchCosProfiles()
     await fetchRuntime()
-    toast.show(`Extension saved`)
-    refreshCommitStatusUi()
+    notifyConfigSaved(toast, `Extension saved`)
   } catch (err) {
     const errors = fieldErrors(err)
     if (errors?.pkey) {
@@ -566,8 +565,7 @@ async function confirmAndDelete() {
   deleting.value = true
   try {
     await getApiClient().delete(`extensions/${encodeURIComponent(shortuid.value)}`)
-    toast.show(`Extension deleted`)
-    refreshCommitStatusUi()
+    notifyConfigSaved(toast, `Extension deleted`)
     router.push({ name: 'extensions' })
   } catch (err) {
     deleteError.value = firstErrorMessage(err, 'Failed to delete extension')

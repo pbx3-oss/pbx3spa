@@ -13,7 +13,7 @@ import FormField from '@/components/forms/FormField.vue'
 import FormSelect from '@/components/forms/FormSelect.vue'
 import PanelBackLink from '@/components/PanelBackLink.vue'
 import { useUnsavedForm } from '@/composables/useUnsavedForm'
-import { refreshCommitStatusUi } from '@/utils/commitStatus'
+import { notifyConfigSaved } from '@/utils/commitStatus'
 
 const router = useRouter()
 const toast = useToastStore()
@@ -199,8 +199,7 @@ async function onSubmit(e) {
     body.queue6 = queue6.value && queue6.value !== 'None' ? queue6.value.trim() : null
 
     await getApiClient().post('agents', body)
-    toast.show(`Agent ${pkeyNum} created`)
-    refreshCommitStatusUi()
+    notifyConfigSaved(toast, `Agent ${pkeyNum} created`)
     beginHydrate()
     resetForm()
     await markClean()

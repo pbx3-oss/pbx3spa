@@ -9,7 +9,7 @@ import FormField from '@/components/forms/FormField.vue'
 import FormReadonly from '@/components/forms/FormReadonly.vue'
 import FormToggle from '@/components/forms/FormToggle.vue'
 import PanelBackLink from '@/components/PanelBackLink.vue'
-import { refreshCommitStatusUi } from '@/utils/commitStatus'
+import { notifyConfigSaved, refreshCommitStatusUi } from '@/utils/commitStatus'
 
 const router = useRouter()
 const auth = useAuthStore()
@@ -200,8 +200,7 @@ async function saveEdit(e) {
       await fetchSysglobal()
       return
     }
-    toast.show('Instance globals saved')
-    refreshCommitStatusUi()
+    notifyConfigSaved(toast, 'Instance globals saved')
     await fetchSysglobal()
   } catch (err) {
     saveError.value = firstErrorMessage(err, 'Failed to save instance globals')

@@ -10,7 +10,7 @@ import { useFleetPosture } from '@/composables/useFleetPosture'
 import ListActiveChip from '@/components/ListActiveChip.vue'
 import DeleteConfirmModal from '@/components/DeleteConfirmModal.vue'
 import ListLoadingState from '@/components/ListLoadingState.vue'
-import { refreshCommitStatusUi } from '@/utils/commitStatus'
+import { notifyConfigSaved } from '@/utils/commitStatus'
 
 const { filterText } = useStickyFilter('dialaliases')
 const toast = useToastStore()
@@ -160,8 +160,7 @@ async function confirmDelete() {
   deleteError.value = ''
   try {
     await getApiClient().delete(`dialaliases/${encodeURIComponent(shortuid)}`)
-    toast.show('Dial prefix deleted')
-    refreshCommitStatusUi()
+    notifyConfigSaved(toast, 'Dial prefix deleted')
     confirmDeleteShortuid.value = null
     await loadRows()
   } catch (err) {

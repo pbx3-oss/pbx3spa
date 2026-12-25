@@ -10,7 +10,7 @@ import {
   validateTenant,
   validateInboundCarrier
 } from '@/utils/validation'
-import { refreshCommitStatusUi } from '@/utils/commitStatus'
+import { notifyConfigSaved } from '@/utils/commitStatus'
 import { normalizeList } from '@/utils/listResponse'
 import { loadTenantOptions } from '@/utils/loadTenantOptions'
 import { fieldErrors, firstErrorMessage } from '@/utils/formErrors'
@@ -296,8 +296,7 @@ async function onSubmit(e) {
       swoclip: swoclip.value
     }
     await getApiClient().post('inboundroutes', body)
-    toast.show(`Inbound route ${pkey.value.trim()} created`)
-    refreshCommitStatusUi()
+    notifyConfigSaved(toast, `Inbound route ${pkey.value.trim()} created`)
     beginHydrate()
     resetForm()
     await markClean()

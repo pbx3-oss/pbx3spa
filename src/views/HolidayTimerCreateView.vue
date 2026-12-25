@@ -12,7 +12,7 @@ import FormField from '@/components/forms/FormField.vue'
 import FormSelect from '@/components/forms/FormSelect.vue'
 import PanelBackLink from '@/components/PanelBackLink.vue'
 import { useUnsavedForm } from '@/composables/useUnsavedForm'
-import { refreshCommitStatusUi } from '@/utils/commitStatus'
+import { notifyConfigSaved } from '@/utils/commitStatus'
 import {
   datetimeLocalInTzToEpoch,
   epochToDatetimeLocalInTz,
@@ -213,8 +213,7 @@ async function onSubmit(e) {
       etime
     }
     const created = await getApiClient().post('holidaytimers', body)
-    toast.show('Holiday timer created')
-    refreshCommitStatusUi()
+    notifyConfigSaved(toast, 'Holiday timer created')
     if (created?.shortuid) {
       router.push({ name: 'holidaytimer-detail', params: { shortuid: created.shortuid } })
     } else {

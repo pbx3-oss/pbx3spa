@@ -12,7 +12,7 @@ import FormField from '@/components/forms/FormField.vue'
 import FormSelect from '@/components/forms/FormSelect.vue'
 import PanelBackLink from '@/components/PanelBackLink.vue'
 import { useUnsavedForm } from '@/composables/useUnsavedForm'
-import { refreshCommitStatusUi } from '@/utils/commitStatus'
+import { notifyConfigSaved } from '@/utils/commitStatus'
 
 const router = useRouter()
 const toast = useToastStore()
@@ -135,8 +135,7 @@ async function onSubmit(e) {
       else if (sipRegMode.value === 'RCV') body.pjsipreg = 'RCV'
     }
     await getApiClient().post('trunks', body)
-    toast.show(`Trunk ${pkey.value.trim()} created`)
-    refreshCommitStatusUi()
+    notifyConfigSaved(toast, `Trunk ${pkey.value.trim()} created`)
     beginHydrate()
     resetForm()
     await markClean()

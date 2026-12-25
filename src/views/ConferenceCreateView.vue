@@ -14,7 +14,7 @@ import FormSelect from '@/components/forms/FormSelect.vue'
 import FormToggle from '@/components/forms/FormToggle.vue'
 import PanelBackLink from '@/components/PanelBackLink.vue'
 import { useUnsavedForm } from '@/composables/useUnsavedForm'
-import { refreshCommitStatusUi } from '@/utils/commitStatus'
+import { notifyConfigSaved } from '@/utils/commitStatus'
 
 const router = useRouter()
 const toast = useToastStore()
@@ -145,8 +145,7 @@ async function onSubmit(e) {
       adminpin: parsePin(adminpin.value) ?? 'None'
     }
     await getApiClient().post('conferences', body)
-    toast.show(`Conference room ${pkey.value} created`)
-    refreshCommitStatusUi()
+    notifyConfigSaved(toast, `Conference room ${pkey.value} created`)
     beginHydrate()
     resetForm()
     await markClean()

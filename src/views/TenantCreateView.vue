@@ -23,7 +23,7 @@ import {
   buildInitialFormTimers,
   parseNum
 } from '@/constants/tenantAdvanced'
-import { refreshCommitStatusUi } from '@/utils/commitStatus'
+import { notifyConfigSaved } from '@/utils/commitStatus'
 import { fieldErrors } from '@/utils/formErrors'
 import FormField from '@/components/forms/FormField.vue'
 import FormSelect from '@/components/forms/FormSelect.vue'
@@ -133,8 +133,7 @@ async function onSubmit(e) {
     )
     const createdPkey = pkey.value.trim()
     await getApiClient().post('tenants', cleaned)
-    toast.show(`Tenant ${createdPkey} created (MainOut seeded from instance default dialplan when set)`)
-    refreshCommitStatusUi()
+    notifyConfigSaved(toast, `Tenant ${createdPkey} created (MainOut seeded from instance default dialplan when set)`)
     beginHydrate()
     resetForm()
     await markClean()

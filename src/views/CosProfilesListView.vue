@@ -10,7 +10,7 @@ import ListActiveChip from '@/components/ListActiveChip.vue'
 import DeleteConfirmModal from '@/components/DeleteConfirmModal.vue'
 import ListLoadingState from '@/components/ListLoadingState.vue'
 import { exportListToCsv } from '@/utils/exportCsv'
-import { refreshCommitStatusUi } from '@/utils/commitStatus'
+import { notifyConfigSaved } from '@/utils/commitStatus'
 
 const { filterText } = useStickyFilter('cosprofiles')
 const toast = useToastStore()
@@ -149,8 +149,7 @@ async function confirmAndDelete(shortuid) {
   try {
     await getApiClient().delete(`cosprofiles/${encodeURIComponent(shortuid)}`)
     await loadProfiles()
-    toast.show('CoS profile deleted')
-    refreshCommitStatusUi()
+    notifyConfigSaved(toast, 'CoS profile deleted')
   } catch (err) {
     deleteError.value = firstErrorMessage(err, 'Failed to delete CoS profile')
   } finally {

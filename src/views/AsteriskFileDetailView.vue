@@ -7,7 +7,7 @@ import { firstErrorMessage } from '@/utils/formErrors'
 import PanelBackLink from '@/components/PanelBackLink.vue'
 import FormField from '@/components/forms/FormField.vue'
 import { useUnsavedForm } from '@/composables/useUnsavedForm'
-import { refreshCommitStatusUi } from '@/utils/commitStatus'
+import { notifyConfigSaved } from '@/utils/commitStatus'
 const route = useRoute()
 const router = useRouter()
 const toast = useToastStore()
@@ -56,8 +56,7 @@ async function saveEdit(e) {
     await getApiClient().put(`astfiles/${encodeURIComponent(filename.value)}`, {
       content: editContent.value
     })
-    toast.show('File updated')
-    refreshCommitStatusUi()
+    notifyConfigSaved(toast, 'File updated')
     content.value = editContent.value
   } catch (err) {
     saveError.value = firstErrorMessage(err, 'Failed to save file')

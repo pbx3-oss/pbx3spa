@@ -17,7 +17,7 @@ import FormReadonly from '@/components/forms/FormReadonly.vue'
 import PanelBackLink from '@/components/PanelBackLink.vue'
 import { useFleetPosture } from '@/composables/useFleetPosture'
 import { useUnsavedForm } from '@/composables/useUnsavedForm'
-import { refreshCommitStatusUi } from '@/utils/commitStatus'
+import { notifyConfigSaved } from '@/utils/commitStatus'
 
 const router = useRouter()
 const toast = useToastStore()
@@ -295,12 +295,11 @@ async function onSubmit(e) {
     if (bulk) {
       const res = await getApiClient().post('extensions/bulk', body)
       const n = res?.count ?? res?.created?.length ?? body.blksize
-      toast.show(`${n} extensions created`)
+      notifyConfigSaved(toast, `${n} extensions created`)
     } else {
       await getApiClient().post('extensions', body)
-      toast.show(`Extension ${pkey.value.trim()} created`)
+      notifyConfigSaved(toast, `Extension ${pkey.value.trim()} created`)
     }
-    refreshCommitStatusUi()
     beginHydrate()
     resetForm()
     await seedProvisionwithDefault()

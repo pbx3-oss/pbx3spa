@@ -13,7 +13,7 @@ import FormSelect from '@/components/forms/FormSelect.vue'
 import FormToggle from '@/components/forms/FormToggle.vue'
 import PanelBackLink from '@/components/PanelBackLink.vue'
 import { useUnsavedForm } from '@/composables/useUnsavedForm'
-import { refreshCommitStatusUi } from '@/utils/commitStatus'
+import { notifyConfigSaved } from '@/utils/commitStatus'
 
 const router = useRouter()
 const toast = useToastStore()
@@ -149,8 +149,7 @@ async function onSubmit(e) {
       created?.pkey ||
       created?.shortuid ||
       'rule'
-    toast.show(`Class of Service rule ${label} created`)
-    refreshCommitStatusUi()
+    notifyConfigSaved(toast, `Class of Service rule ${label} created`)
     beginHydrate()
     resetForm()
     await markClean()

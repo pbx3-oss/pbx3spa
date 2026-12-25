@@ -17,7 +17,7 @@ import {
   filterGreetingsForTenant,
   greetingNumberFromStored
 } from '@/utils/greetingSelectOptions'
-import { refreshCommitStatusUi } from '@/utils/commitStatus'
+import { notifyConfigSaved } from '@/utils/commitStatus'
 import DeleteConfirmModal from '@/components/DeleteConfirmModal.vue'
 import PanelBackLink from '@/components/PanelBackLink.vue'
 import DetailActiveStatusBar from '@/components/DetailActiveStatusBar.vue'
@@ -309,8 +309,7 @@ async function saveEdit(e) {
     await getApiClient().put(`ivrs/${encodeURIComponent(shortuid.value)}`, body)
     await fetchIvr()
     editing.value = false
-    toast.show(`IVR saved`)
-    refreshCommitStatusUi()
+    notifyConfigSaved(toast, `IVR saved`)
   } catch (err) {
     const errors = fieldErrors(err)
     if (errors) {
@@ -349,8 +348,7 @@ async function confirmAndDelete() {
   deleting.value = true
   try {
     await getApiClient().delete(`ivrs/${encodeURIComponent(shortuid.value)}`)
-    toast.show(`IVR deleted`)
-    refreshCommitStatusUi()
+    notifyConfigSaved(toast, `IVR deleted`)
     router.push({ name: 'ivrs' })
   } catch (err) {
     deleteError.value = err.data?.message ?? err.message ?? 'Failed to delete IVR'

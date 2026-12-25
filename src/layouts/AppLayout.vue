@@ -16,31 +16,6 @@ const router = useRouter()
 const auth = useAuthStore()
 const fleetMode = useFleetModeStore()
 
-/** Panels that do NOT show the Commit button (no config commit applies). */
-const COMMIT_HIDDEN_PATH_PREFIXES = [
-  '/backup',
-  '/snapshots',
-  '/certificates',
-  '/firewall',
-  '/fail2ban',
-  '/factory-reset',
-  '/help-messages',
-  '/logs',
-  '/recordings',
-  '/cdr',
-  '/users',
-  '/clidblocks',
-  '/provision-streams'
-]
-
-const showCommitButton = computed(() => {
-  if (!auth.canTenantPanels) return false
-  const path = route.path.replace(/\/$/, '') || '/'
-  return !COMMIT_HIDDEN_PATH_PREFIXES.some(
-    (prefix) => path === prefix || path.startsWith(prefix + '/')
-  )
-})
-
 const shellTitle = computed(() => (auth.deskOnly ? 'My desk' : 'Admin'))
 
 const navGroups = computed(() => {
@@ -419,7 +394,7 @@ useInactivityLogout(
           <SessionContextChips />
         </div>
         <div class="topbar-right">
-          <CommitButton v-if="showCommitButton" />
+          <CommitButton v-if="auth.canTenantPanels" />
           <button
             v-if="fleetMode.fleetAvailable && auth.isAdmin"
             type="button"

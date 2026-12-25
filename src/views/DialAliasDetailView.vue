@@ -12,7 +12,7 @@ import {
   callingTenantFqdn,
   targetFqdnSelectOptions
 } from '@/utils/loadTargetTenantFqdnCatalog'
-import { refreshCommitStatusUi } from '@/utils/commitStatus'
+import { notifyConfigSaved } from '@/utils/commitStatus'
 import { useFleetPosture } from '@/composables/useFleetPosture'
 import FormField from '@/components/forms/FormField.vue'
 import FormSelect from '@/components/forms/FormSelect.vue'
@@ -225,8 +225,7 @@ async function saveEdit(e) {
       ...(fieldLocked('active') ? {} : { active: editActive.value })
     }
     await getApiClient().put(`dialaliases/${encodeURIComponent(shortuid.value)}`, body)
-    toast.show('Dial prefix saved')
-    refreshCommitStatusUi()
+    notifyConfigSaved(toast, 'Dial prefix saved')
     await fetchRow()
   } catch (err) {
     saveError.value = firstErrorMessage(err, 'Failed to save dial prefix')
@@ -246,8 +245,7 @@ async function confirmDelete() {
   deleteError.value = ''
   try {
     await getApiClient().delete(`dialaliases/${encodeURIComponent(shortuid.value)}`)
-    toast.show('Dial prefix deleted')
-    refreshCommitStatusUi()
+    notifyConfigSaved(toast, 'Dial prefix deleted')
     confirmDeleteOpen.value = false
     goBack()
   } catch (err) {

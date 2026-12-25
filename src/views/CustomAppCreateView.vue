@@ -14,7 +14,7 @@ import FormSelect from '@/components/forms/FormSelect.vue'
 import FormToggle from '@/components/forms/FormToggle.vue'
 import PanelBackLink from '@/components/PanelBackLink.vue'
 import { useUnsavedForm } from '@/composables/useUnsavedForm'
-import { refreshCommitStatusUi } from '@/utils/commitStatus'
+import { notifyConfigSaved } from '@/utils/commitStatus'
 
 const router = useRouter()
 const toast = useToastStore()
@@ -125,8 +125,7 @@ async function onSubmit(e) {
     const cleaned = Object.fromEntries(Object.entries(body).filter(([, v]) => v !== undefined))
     const createdPkey = pkey.value.trim()
     await getApiClient().post('customapps', cleaned)
-    toast.show(`Custom app ${createdPkey} created`)
-    refreshCommitStatusUi()
+    notifyConfigSaved(toast, `Custom app ${createdPkey} created`)
     beginHydrate()
     resetForm()
     await markClean()

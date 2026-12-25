@@ -14,7 +14,7 @@ import DeleteConfirmModal from '@/components/DeleteConfirmModal.vue'
 import PanelBackLink from '@/components/PanelBackLink.vue'
 import DetailActiveStatusBar from '@/components/DetailActiveStatusBar.vue'
 import { useUnsavedForm } from '@/composables/useUnsavedForm'
-import { refreshCommitStatusUi } from '@/utils/commitStatus'
+import { notifyConfigSaved } from '@/utils/commitStatus'
 
 const route = useRoute()
 const router = useRouter()
@@ -118,8 +118,7 @@ async function saveEdit(e) {
       action: 'hangup'
     }
     await getApiClient().put(`clidblocks/${encodeURIComponent(shortuid.value)}`, body)
-    toast.show('Blocked caller ID updated')
-    refreshCommitStatusUi()
+    notifyConfigSaved(toast, 'Blocked caller ID updated')
     await fetchRow()
   } catch (err) {
     saveError.value = firstErrorMessage(err, 'Failed to save')
@@ -142,8 +141,7 @@ async function confirmAndDelete() {
   deleting.value = true
   try {
     await getApiClient().delete(`clidblocks/${encodeURIComponent(shortuid.value)}`)
-    toast.show('Blocked caller ID deleted')
-    refreshCommitStatusUi()
+    notifyConfigSaved(toast, 'Blocked caller ID deleted')
     router.push({ name: 'clidblocks' })
   } catch (err) {
     deleteError.value = firstErrorMessage(err, 'Failed to delete')

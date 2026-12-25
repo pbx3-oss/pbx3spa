@@ -13,7 +13,7 @@ import FormSelect from '@/components/forms/FormSelect.vue'
 import FormToggle from '@/components/forms/FormToggle.vue'
 import PanelBackLink from '@/components/PanelBackLink.vue'
 import { useUnsavedForm } from '@/composables/useUnsavedForm'
-import { refreshCommitStatusUi } from '@/utils/commitStatus'
+import { notifyConfigSaved } from '@/utils/commitStatus'
 
 const router = useRouter()
 const toast = useToastStore()
@@ -112,8 +112,7 @@ async function onSubmit(e) {
     if (description.value.trim()) body.description = description.value.trim()
 
     await getApiClient().post('clidblocks', body)
-    toast.show(`Blocked caller ID added`)
-    refreshCommitStatusUi()
+    notifyConfigSaved(toast, `Blocked caller ID added`)
     router.push({ name: 'clidblocks' })
   } catch (err) {
     const errors = fieldErrors(err)

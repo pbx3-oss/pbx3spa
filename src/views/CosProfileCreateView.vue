@@ -14,7 +14,7 @@ import FormSelect from '@/components/forms/FormSelect.vue'
 import FormToggle from '@/components/forms/FormToggle.vue'
 import PanelBackLink from '@/components/PanelBackLink.vue'
 import { useUnsavedForm } from '@/composables/useUnsavedForm'
-import { refreshCommitStatusUi } from '@/utils/commitStatus'
+import { notifyConfigSaved } from '@/utils/commitStatus'
 
 const router = useRouter()
 const toast = useToastStore()
@@ -169,8 +169,7 @@ async function onSubmit(e) {
     }
     const created = await getApiClient().post('cosprofiles', body)
     const label = (created?.cname && String(created.cname).trim()) || created?.shortuid || 'profile'
-    toast.show(`CoS profile ${label} created`)
-    refreshCommitStatusUi()
+    notifyConfigSaved(toast, `CoS profile ${label} created`)
     router.push({ name: 'cosprofiles' })
   } catch (err) {
     const errors = fieldErrors(err)

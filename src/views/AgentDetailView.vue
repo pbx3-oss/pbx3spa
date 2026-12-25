@@ -14,7 +14,7 @@ import FormReadonly from '@/components/forms/FormReadonly.vue'
 import DeleteConfirmModal from '@/components/DeleteConfirmModal.vue'
 import PanelBackLink from '@/components/PanelBackLink.vue'
 import { useUnsavedForm } from '@/composables/useUnsavedForm'
-import { refreshCommitStatusUi } from '@/utils/commitStatus'
+import { notifyConfigSaved } from '@/utils/commitStatus'
 const route = useRoute()
 const router = useRouter()
 const toast = useToastStore()
@@ -230,8 +230,7 @@ async function saveEdit(e) {
     body.queue6 = normalizeQueueForSave(editQueue6.value)
     await getApiClient().put(`agents/${encodeURIComponent(shortuid.value)}`, body)
     await fetchAgent()
-    toast.show(`Agent saved`)
-    refreshCommitStatusUi()
+    notifyConfigSaved(toast, `Agent saved`)
   } catch (err) {
     saveError.value = firstErrorMessage(err, 'Failed to update agent')
   } finally {
@@ -253,8 +252,7 @@ async function confirmAndDelete() {
   deleting.value = true
   try {
     await getApiClient().delete(`agents/${encodeURIComponent(shortuid.value)}`)
-    toast.show(`Agent deleted`)
-    refreshCommitStatusUi()
+    notifyConfigSaved(toast, `Agent deleted`)
     router.push({ name: 'agents' })
   } catch (err) {
     deleteError.value = firstErrorMessage(err, 'Failed to delete agent')

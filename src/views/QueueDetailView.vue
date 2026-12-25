@@ -21,7 +21,7 @@ import PanelBackLink from '@/components/PanelBackLink.vue'
 import DetailActiveStatusBar from '@/components/DetailActiveStatusBar.vue'
 import { useAuthStore } from '@/stores/auth'
 import { useUnsavedForm } from '@/composables/useUnsavedForm'
-import { refreshCommitStatusUi } from '@/utils/commitStatus'
+import { notifyConfigSaved } from '@/utils/commitStatus'
 const route = useRoute()
 const router = useRouter()
 const toast = useToastStore()
@@ -280,8 +280,7 @@ async function saveEdit(e) {
     }
     await getApiClient().put(`queues/${encodeURIComponent(shortuid.value)}`, body)
     await fetchQueue()
-    refreshCommitStatusUi()
-    toast.show(`Queue ${queue.value?.pkey ?? ''} saved`)
+    notifyConfigSaved(toast, `Queue ${queue.value?.pkey ?? ''} saved`)
   } catch (err) {
     saveError.value = firstErrorMessage(err, 'Failed to update queue')
   } finally {
@@ -303,7 +302,7 @@ async function confirmAndDelete() {
   deleting.value = true
   try {
     await getApiClient().delete(`queues/${encodeURIComponent(shortuid.value)}`)
-    toast.show(`Queue deleted`)
+    notifyConfigSaved(toast, `Queue deleted`)
     router.push({ name: 'queues' })
   } catch (err) {
     deleteError.value = firstErrorMessage(err, 'Failed to delete queue')

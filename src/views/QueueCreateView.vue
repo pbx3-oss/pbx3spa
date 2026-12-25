@@ -15,7 +15,7 @@ import FormSelect from '@/components/forms/FormSelect.vue'
 import FormToggle from '@/components/forms/FormToggle.vue'
 import PanelBackLink from '@/components/PanelBackLink.vue'
 import { useUnsavedForm } from '@/composables/useUnsavedForm'
-import { refreshCommitStatusUi } from '@/utils/commitStatus'
+import { notifyConfigSaved } from '@/utils/commitStatus'
 
 const router = useRouter()
 const toast = useToastStore()
@@ -261,8 +261,7 @@ async function onSubmit(e) {
     if (maxlenNum !== undefined) body.maxlen = maxlenNum
 
     await getApiClient().post('queues', body)
-    toast.show(`Queue ${pkey.value.trim()} created`)
-    refreshCommitStatusUi()
+    notifyConfigSaved(toast, `Queue ${pkey.value.trim()} created`)
     beginHydrate()
     resetForm()
     await markClean()

@@ -16,7 +16,7 @@ import FormToggle from '@/components/forms/FormToggle.vue'
 import PanelBackLink from '@/components/PanelBackLink.vue'
 import { useFleetPosture } from '@/composables/useFleetPosture'
 import { useUnsavedForm } from '@/composables/useUnsavedForm'
-import { refreshCommitStatusUi } from '@/utils/commitStatus'
+import { notifyConfigSaved } from '@/utils/commitStatus'
 
 const router = useRouter()
 const toast = useToastStore()
@@ -174,8 +174,7 @@ async function onSubmit(e) {
       body.path4 = null
     }
     await getApiClient().post('routes', body)
-    toast.show(`Route ${pkey.value.trim()} created`)
-    refreshCommitStatusUi()
+    notifyConfigSaved(toast, `Route ${pkey.value.trim()} created`)
     beginHydrate()
     resetForm()
     await markClean()

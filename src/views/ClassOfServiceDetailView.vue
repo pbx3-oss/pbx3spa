@@ -14,7 +14,7 @@ import DeleteConfirmModal from '@/components/DeleteConfirmModal.vue'
 import PanelBackLink from '@/components/PanelBackLink.vue'
 import DetailActiveStatusBar from '@/components/DetailActiveStatusBar.vue'
 import { useUnsavedForm } from '@/composables/useUnsavedForm'
-import { refreshCommitStatusUi } from '@/utils/commitStatus'
+import { notifyConfigSaved } from '@/utils/commitStatus'
 const route = useRoute()
 const router = useRouter()
 const toast = useToastStore()
@@ -142,10 +142,7 @@ async function saveEdit(e) {
     }
     await getApiClient().put(`cosrules/${encodeURIComponent(shortuid.value)}`, body)
     await fetchCosrule()
-    toast.show(
-      `Class of Service rule ${cosrule.value?.cname || cosrule.value?.pkey || ''} saved`
-    )
-    refreshCommitStatusUi()
+    notifyConfigSaved(toast, `Class of Service rule ${cosrule.value?.cname || cosrule.value?.pkey || ''} saved`)
   } catch (err) {
     saveError.value = firstErrorMessage(err, 'Failed to update Class of Service rule')
   } finally {
@@ -167,8 +164,7 @@ async function confirmAndDelete() {
   deleting.value = true
   try {
     await getApiClient().delete(`cosrules/${encodeURIComponent(shortuid.value)}`)
-    toast.show('Class of Service rule deleted')
-    refreshCommitStatusUi()
+    notifyConfigSaved(toast, 'Class of Service rule deleted')
     router.push({ name: 'cosrules' })
   } catch (err) {
     deleteError.value = firstErrorMessage(err, 'Failed to delete Class of Service rule')

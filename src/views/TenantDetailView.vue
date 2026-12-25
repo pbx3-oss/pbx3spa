@@ -31,7 +31,7 @@ import {
   API_INTEGER_FLAG_KEYS,
   normalizeCallrecord1
 } from '@/constants/tenantAdvanced'
-import { refreshCommitStatusUi } from '@/utils/commitStatus'
+import { notifyConfigSaved, refreshCommitStatusUi } from '@/utils/commitStatus'
 import { firstErrorMessage } from '@/utils/formErrors'
 import { useSessionContext } from '@/composables/useSessionContext'
 import { useAuthStore } from '@/stores/auth'
@@ -326,8 +326,7 @@ async function saveEdit(e) {
       ...buildCallControlPayload(formCallControl)
     })
     await fetchTenant()
-    toast.show(`Tenant ${pkey.value} saved`)
-    refreshCommitStatusUi()
+    notifyConfigSaved(toast, `Tenant ${pkey.value} saved`)
   } catch (err) {
     saveError.value = firstErrorMessage(err, 'Failed to update tenant')
   } finally {
@@ -354,8 +353,7 @@ async function confirmAndDelete() {
   deleting.value = true
   try {
     await getApiClient().delete(`tenants/${encodeURIComponent(pkey.value)}`)
-    toast.show(`Tenant ${pkey.value} deleted`)
-    refreshCommitStatusUi()
+    notifyConfigSaved(toast, `Tenant ${pkey.value} deleted`)
     router.push({ name: 'tenants' })
   } catch (err) {
     deleteError.value =

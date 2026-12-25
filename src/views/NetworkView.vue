@@ -11,7 +11,7 @@ import FormToggle from '@/components/forms/FormToggle.vue'
 import FormTimezoneSelect from '@/components/forms/FormTimezoneSelect.vue'
 import PanelBackLink from '@/components/PanelBackLink.vue'
 import { buildTimezoneOptions } from '@/utils/timezoneLabels'
-import { refreshCommitStatusUi } from '@/utils/commitStatus'
+import { notifyConfigSaved } from '@/utils/commitStatus'
 
 const toast = useToastStore()
 const auth = useAuthStore()
@@ -181,8 +181,7 @@ async function saveEdit(e) {
       body.sitename = editSitename.value?.trim() || null
     }
     await getApiClient().put('sysglobals', body)
-    toast.show('Network saved')
-    refreshCommitStatusUi()
+    notifyConfigSaved(toast, 'Network saved')
     await fetchData()
   } catch (err) {
     saveError.value = firstErrorMessage(err, 'Failed to save network')
