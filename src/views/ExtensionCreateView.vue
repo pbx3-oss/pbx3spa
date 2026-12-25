@@ -500,6 +500,7 @@ function onKeydown(e) {
           type="text"
           inputmode="numeric"
           placeholder="Inherit tenant"
+          hide-help
           hint="Leave blank to inherit the tenant timeout. Set to 0 to bar outbound calls on this extension."
         />
         <FormField

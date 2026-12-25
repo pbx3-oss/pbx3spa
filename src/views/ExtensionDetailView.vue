@@ -1042,6 +1042,7 @@ const panelTitleTenantSuffix = computed(() => {
                 label="Provision stream"
                 type="text"
                 placeholder="#INCLUDE snom.Extension&#10;#INCLUDE snom.udp&#10;#INCLUDE site.ReceptionBLF"
+                hide-help
                 hint="System #INCLUDEs first, then Customer site.… fragments. Softkey *.Fkey includes are ignored. Prefer $… symbolics for secrets."
                 :multiline="true"
                 :rows="6"
@@ -1101,7 +1102,8 @@ const panelTitleTenantSuffix = computed(() => {
                 v-model="editSndcreds"
                 label="Provision credentials"
                 :options="sndcredsOptions"
-                hint="Once = secrets on next GET only. Always = every GET (needed for some Poly / stubborn vendors). No = omit secrets."
+                hide-help
+                hint="Once = secrets on next GET only. Always = every GET (needed for some vendors). No = omit secrets."
               />
               <div class="form-field readonly-identity provision-actions">
                 <button
@@ -1228,6 +1230,7 @@ const panelTitleTenantSuffix = computed(() => {
               type="text"
               inputmode="numeric"
               placeholder="Inherit tenant"
+              hide-help
               hint="Leave blank to inherit the tenant timeout. Set to 0 to bar outbound calls on this extension."
             />
             <FormField
