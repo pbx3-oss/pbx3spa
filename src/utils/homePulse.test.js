@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import {
   buildIncludeQuery,
+  mergeHomePulseLive,
   usedPctBand,
   loadBand,
   formatPct,
@@ -9,6 +10,27 @@ import {
   usedPctSwatchColor,
   parseUsedPct
 } from './homePulse.js'
+
+describe('mergeHomePulseLive', () => {
+  it('replaces only the live block', () => {
+    const prev = {
+      system: { load1: 0.1 },
+      live: { current_calls: 0, ami_ok: true },
+      cdr: { available: true }
+    }
+    const next = { live: { current_calls: 2, ami_ok: true } }
+    expect(mergeHomePulseLive(prev, next)).toEqual({
+      system: { load1: 0.1 },
+      live: { current_calls: 2, ami_ok: true },
+      cdr: { available: true }
+    })
+  })
+
+  it('keeps previous pulse when live is missing', () => {
+    const prev = { live: { current_calls: 2 } }
+    expect(mergeHomePulseLive(prev, {})).toBe(prev)
+  })
+})
 
 describe('buildIncludeQuery', () => {
   it('returns undefined for full or empty include', () => {

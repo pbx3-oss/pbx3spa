@@ -2,6 +2,18 @@
  * Helpers for Instance / tenant Home pulse UI.
  */
 
+/**
+ * Merge a live-only pulse response into the last full Home pulse.
+ * @param {object|null|undefined} prev
+ * @param {object|null|undefined} next
+ */
+export function mergeHomePulseLive(prev, next) {
+  if (!next || typeof next !== 'object') return prev ?? null
+  if (!prev || typeof prev !== 'object') return next
+  if (!next.live) return prev
+  return { ...prev, live: next.live }
+}
+
 /** @param {string[]|undefined|null} include */
 export function buildIncludeQuery(include) {
   if (!include || include.length === 0) return undefined
