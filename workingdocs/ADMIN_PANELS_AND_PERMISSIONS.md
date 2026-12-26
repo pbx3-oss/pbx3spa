@@ -8,7 +8,7 @@
 ## 1. Area-based layout (admin vs tenant)
 
 - **Admin / system area:** Trunks, Routes, Tenants list, System nav (Backup, Globals, Devices/provisioning templates, Users, …). **Instance `admin` only** (see privileges requirements).
-- **Tenant / operational area:** Endpoints, Inbound (DID routes), ACD (queues/IVRs/agents/CDR; recordings gated), Schedules & policy (timers + CoS). Used by **`tenant`** (scoped) and `admin`.
+- **Tenant / operational area:** Phones (extensions + provision streams), Inbound (DID routes), ACD (queues/IVRs/agents/conferences/CDR; recordings gated), Schedules & policy (timers + CoS). Used by **`tenant`** (scoped) and `admin`.
 - **Pattern:** Separate route groups (and nav sections). New panels are placed in one area and wired to the right ability.
 - **Not tenant UI:** Outbound **Routes** and **Trunks** — even if route rows are tenant-owned for export (**`TRUNK_ROUTE_MULTITENANCY.md`**).
 

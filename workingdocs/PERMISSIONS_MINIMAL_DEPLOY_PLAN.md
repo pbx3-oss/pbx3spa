@@ -61,7 +61,7 @@
 **Product HoR:** **`INSTANCE_USER_PRIVILEGES_REQUIREMENTS.md`** (P0 framing → P1–P3 build). Summary:
 
 - First-out abilities: `admin`, `tenant`, `recordings` (+ headroom); `allowed_clusters`; context switcher for multi-cluster.
-- Tenant nav: Endpoints, Inbound, ACD (recordings gated), Schedules & policy; Commit with `tenant`; no Trunks/Routes/System.
+- Tenant nav: Phones, Inbound, ACD (recordings gated), Schedules & policy; Commit with `tenant`; no Trunks/Routes/System.
 - API + SPA together; self-service change-own-password; token re-issue on ability change.
 
 ---
