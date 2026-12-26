@@ -5,6 +5,7 @@ const props = defineProps({
   labels: { type: Array, default: () => [] },
   answered: { type: Array, default: () => [] },
   other: { type: Array, default: () => [] },
+  allTotal: { type: Number, default: null },
   height: { type: Number, default: 120 }
 })
 
@@ -70,13 +71,17 @@ const bars = computed(() => {
 <template>
   <div class="bar-wrap">
     <p class="bar-summary">
-      <strong>{{ totals.total }}</strong> calls
+      <strong>{{ totals.total }}</strong> inbound
       <span class="sep">·</span>
       peak <strong>{{ totals.peak }}</strong>/h
       <span class="sep">·</span>
       answered {{ totals.answered }}
       <span class="sep">·</span>
       other {{ totals.other }}
+      <template v-if="allTotal != null">
+        <span class="sep">·</span>
+        {{ allTotal }} all calls
+      </template>
     </p>
     <div class="bar-plot">
       <div class="y-axis" aria-hidden="true">
@@ -88,7 +93,7 @@ const bars = computed(() => {
           :viewBox="`0 0 100 ${height}`"
           preserveAspectRatio="none"
           role="img"
-          :aria-label="`Call volume last 24 hours: ${totals.total} calls, peak ${totals.peak} per hour`"
+          :aria-label="`Inbound volume last 24 hours: ${totals.total} calls, peak ${totals.peak} per hour`"
         >
           <g v-for="(b, i) in bars" :key="i">
             <title>{{ b.label }}: answered {{ b.a }}, other {{ b.o }}</title>
