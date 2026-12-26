@@ -10,6 +10,7 @@ import CommitButton from '@/components/CommitButton.vue'
 import NavIcon from '@/components/NavIcon.vue'
 import SessionContextChips from '@/components/SessionContextChips.vue'
 import { useFleetModeStore } from '@/stores/fleetMode'
+import { isNavLinkActive } from '@/utils/navLinkActive'
 
 const route = useRoute()
 const router = useRouter()
@@ -46,13 +47,12 @@ const navGroups = computed(() => {
 
   if (canTenant) {
     groups.push({
-      id: 'endpoints',
-      heading: 'Endpoints',
+      id: 'phones',
+      heading: 'Phones',
       icon: 'phone',
       links: [
         { to: '/extensions', label: 'Extensions', icon: 'phone' },
-        { to: '/provision-streams', label: 'Provision streams', icon: 'file-code' },
-        { to: '/conferences', label: 'Conferences', icon: 'users' }
+        { to: '/provision-streams', label: 'Provision streams', icon: 'file-code' }
       ]
     })
     groups.push({
@@ -84,7 +84,8 @@ const navGroups = computed(() => {
       { to: '/queues', label: 'Queues / Ring groups', icon: 'list-ordered' },
       { to: '/ivrs', label: 'IVRs', icon: 'git-branch' },
       { to: '/greetings', label: 'Greetings', icon: 'volume2' },
-      { to: '/agents', label: 'Agents', icon: 'headset' }
+      { to: '/agents', label: 'Agents', icon: 'headset' },
+      { to: '/conferences', label: 'Conferences', icon: 'users' }
     ]
     if (canRec) {
       acdLinks.push({ to: '/recordings', label: 'Recordings', icon: 'mic' })
@@ -198,11 +199,12 @@ function scrollActiveNavIntoView() {
   active.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'auto' })
 }
 
+function navActive(to) {
+  return isNavLinkActive(to, route.path)
+}
+
 function groupIdForPath(path) {
-  const p = path.replace(/\/$/, '') || '/'
-  const g = navGroups.value.find((gr) =>
-    gr.links.some((l) => l.to === p || (l.to !== '/' && p.startsWith(l.to + '/')))
-  )
+  const g = navGroups.value.find((gr) => gr.links.some((l) => isNavLinkActive(l.to, path)))
   return g?.id ?? null
 }
 
@@ -317,8 +319,8 @@ useInactivityLogout(
           <router-link
             :to="auth.deskOnly ? '/my-desk' : '/'"
             class="nav-link"
-            active-class="active"
-            exact-active-class="active"
+            :class="{ active: navActive(auth.deskOnly ? '/my-desk' : '/') }"
+            :aria-current="navActive(auth.deskOnly ? '/my-desk' : '/') ? 'page' : undefined"
           >
             <NavIcon name="home" />
             <span class="nav-link-label">{{ auth.deskOnly ? 'My desk' : 'Home' }}</span>
@@ -330,7 +332,8 @@ useInactivityLogout(
               v-if="group.links.length === 1"
               :to="group.links[0].to"
               class="nav-link nav-heading nav-heading-solo"
-              active-class="active"
+              :class="{ active: navActive(group.links[0].to) }"
+              :aria-current="navActive(group.links[0].to) ? 'page' : undefined"
             >
               <NavIcon :name="group.icon" />
               <span class="nav-link-label">{{ group.heading }}</span>
@@ -367,7 +370,8 @@ useInactivityLogout(
                   :key="link.to"
                   :to="link.to"
                   class="nav-link"
-                  active-class="active"
+                  :class="{ active: navActive(link.to) }"
+                  :aria-current="navActive(link.to) ? 'page' : undefined"
                 >
                   <NavIcon :name="link.icon" />
                   <span class="nav-link-label">{{ link.label }}</span>
@@ -377,7 +381,12 @@ useInactivityLogout(
           </div>
         </template>
         <template v-else>
-          <router-link to="/" class="nav-link" active-class="active" exact-active-class="active">
+          <router-link
+            to="/"
+            class="nav-link"
+            :class="{ active: navActive('/') }"
+            :aria-current="navActive('/') ? 'page' : undefined"
+          >
             <NavIcon name="home" />
             <span class="nav-link-label">Home</span>
           </router-link>

@@ -12,7 +12,7 @@
  * in this layout (not per child route).
  */
 import { computed, ref } from 'vue'
-import { useRouter } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
 import { useFleetModeStore } from '@/stores/fleetMode'
 import BrandMark from '@/components/BrandMark.vue'
@@ -21,7 +21,9 @@ import FleetTokenGate from '@/components/FleetTokenGate.vue'
 import { useInactivityLogout } from '@/composables/useInactivityLogout'
 import { getApiClient } from '@/api/client'
 import { hasFleetGatekeeperToken } from '@/config/fleetGatekeeper'
+import { isNavLinkActive } from '@/utils/navLinkActive'
 
+const route = useRoute()
 const router = useRouter()
 const auth = useAuthStore()
 const fleetMode = useFleetModeStore()
@@ -47,6 +49,10 @@ function onNavClick(e) {
   if (!fleetSignedIn.value) {
     e.preventDefault()
   }
+}
+
+function navActive(to) {
+  return isNavLinkActive(to, route.path)
 }
 
 const navLinks = [
@@ -115,8 +121,8 @@ useInactivityLogout(
           :key="link.to"
           :to="link.to"
           class="nav-link"
-          :class="{ 'nav-link--disabled': !fleetSignedIn }"
-          active-class="active"
+          :class="{ active: navActive(link.to), 'nav-link--disabled': !fleetSignedIn }"
+          :aria-current="navActive(link.to) ? 'page' : undefined"
           :tabindex="fleetSignedIn ? 0 : -1"
           :aria-disabled="!fleetSignedIn ? 'true' : undefined"
           @click="onNavClick"

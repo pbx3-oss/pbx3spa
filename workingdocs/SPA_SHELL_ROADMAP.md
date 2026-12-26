@@ -24,6 +24,7 @@ Theme: *light sidebar strip + nav polish* (commit subject includes `SPA shell st
 - **Separation:** `1px` right border on the sidebar (`--pbx-border`).
 - **Nav rows:** Rounded hover/active (“pills”), slightly smaller link size, small vertical gaps in nested groups.
 - **Section headings:** Softer caps (weight, size, letter-spacing) so groups feel less like legacy admin templates.
+- **Current-route highlight (2026-12-26):** A sidebar item stays highlighted on its list route and nested create/detail routes (`/extensions`, `/extensions/new`, `/extensions/:shortuid`). Home stays exact. Same hold on Fleet nested routes.
 
 ---
 
