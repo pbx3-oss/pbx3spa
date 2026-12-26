@@ -7,7 +7,8 @@ const props = defineProps({
     default: () => []
     // { key, label, value, color }
   },
-  size: { type: Number, default: 140 }
+  size: { type: Number, default: 140 },
+  ariaLabel: { type: String, default: 'Call chart' }
 })
 
 const total = computed(() =>
@@ -50,7 +51,7 @@ const arcs = computed(() => {
       :width="size"
       :height="size"
       role="img"
-      aria-label="Call outcomes today"
+      :aria-label="ariaLabel"
     >
       <circle v-if="total === 0" cx="50" cy="50" r="40" class="empty-ring" />
       <path v-for="a in arcs" :key="a.key" :d="a.d" :fill="a.color">

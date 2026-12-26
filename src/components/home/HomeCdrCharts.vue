@@ -11,14 +11,41 @@ const props = defineProps({
 
 const volume = computed(() => props.cdr?.volume_24h || null)
 const outcome = computed(() => props.cdr?.outcome_today || null)
+const direction = computed(() => props.cdr?.direction_today || null)
 const destWhere = computed(() => props.cdr?.dest_where_today || null)
 const tzHint = computed(() => {
   const id = String(props.cdr?.timezone || '').trim()
   return id ? timezoneLabel(id) || id : ''
 })
 
-const outcomeSegments = computed(() => {
+const inboundVolume = computed(() => {
+  const v = volume.value || {}
+  const inboundAnswered = Array.isArray(v.inbound_answered) ? v.inbound_answered : null
+  const inboundOther = Array.isArray(v.inbound_other) ? v.inbound_other : null
+  if (inboundAnswered && inboundOther) {
+    return { answered: inboundAnswered, other: inboundOther }
+  }
+  return { answered: v.answered || [], other: v.other || [] }
+})
+
+const allCallTotal = computed(() => {
+  const v = volume.value || {}
+  let total = 0
+  const answered = v.answered || []
+  const other = v.other || []
+  for (let i = 0; i < Math.max(answered.length, other.length); i++) {
+    total += (Number(answered[i]) || 0) + (Number(other[i]) || 0)
+  }
+  return total
+})
+
+const inboundOutcome = computed(() => {
   const o = outcome.value || {}
+  return o.inbound && typeof o.inbound === 'object' ? o.inbound : o
+})
+
+const outcomeSegments = computed(() => {
+  const o = inboundOutcome.value || {}
   return [
     { key: 'answered', label: 'Answered', value: o.answered || 0, color: '#2563eb' },
     { key: 'no_answer', label: 'No answer', value: o.no_answer || 0, color: '#94a3b8' },
@@ -28,13 +55,22 @@ const outcomeSegments = computed(() => {
   ]
 })
 
+const directionSegments = computed(() => {
+  const d = direction.value || {}
+  return [
+    { key: 'inbound', label: 'Inbound', value: d.inbound || 0, color: '#0f766e' },
+    { key: 'internal', label: 'Internal', value: d.internal || 0, color: '#94a3b8' },
+    { key: 'outbound', label: 'Outbound', value: d.outbound || 0, color: '#2563eb' }
+  ]
+})
+
 const destSegments = computed(() => {
   const d = destWhere.value || {}
   return [
     { key: 'domestic', label: 'Domestic', value: d.domestic || 0, color: '#2563eb' },
     { key: 'international', label: 'International', value: d.international || 0, color: '#7c3aed' },
     { key: 'high_cost', label: 'High-cost', value: d.high_cost || 0, color: '#dc2626' },
-    { key: 'internal', label: 'Internal', value: d.internal || 0, color: '#94a3b8' }
+    { key: 'internal', label: 'On-net', value: d.internal || 0, color: '#94a3b8' }
   ]
 })
 
@@ -53,7 +89,7 @@ const homeCc = computed(() => {
     <template v-else>
       <div class="chart-card chart-card--wide">
         <div class="chart-head">
-          <h3 class="chart-title">Call volume (24h)</h3>
+          <h3 class="chart-title">Inbound volume (24h)</h3>
           <RouterLink class="cdr-link" to="/cdr">Open CDR →</RouterLink>
         </div>
         <p v-if="tzHint" class="chart-tz">Hours in {{ tzHint }}</p>
@@ -63,21 +99,33 @@ const homeCc = computed(() => {
         </p>
         <HomeBarChart
           :labels="volume?.labels || []"
-          :answered="volume?.answered || []"
-          :other="volume?.other || []"
+          :answered="inboundVolume.answered"
+          :other="inboundVolume.other"
+          :all-total="allCallTotal"
         />
       </div>
       <div class="chart-card">
         <div class="chart-head">
-          <h3 class="chart-title">Outcomes (today)</h3>
+          <h3 class="chart-title">Inbound outcomes (today)</h3>
           <RouterLink class="cdr-link" to="/cdr">Open CDR →</RouterLink>
         </div>
         <p v-if="tzHint" class="chart-tz">Since midnight {{ tzHint }}</p>
-        <HomeDoughnut :segments="outcomeSegments" />
+        <HomeDoughnut :segments="outcomeSegments" aria-label="Inbound outcomes today" />
       </div>
       <div class="chart-card">
         <div class="chart-head">
-          <h3 class="chart-title">Where calls went (today)</h3>
+          <h3 class="chart-title">Calls today</h3>
+          <RouterLink class="cdr-link" to="/cdr">Open CDR →</RouterLink>
+        </div>
+        <p class="chart-tz">
+          Inbound and internal are not billable
+          <span v-if="tzHint"> · since midnight {{ tzHint }}</span>
+        </p>
+        <HomeDoughnut :segments="directionSegments" aria-label="Calls today by direction" />
+      </div>
+      <div class="chart-card">
+        <div class="chart-head">
+          <h3 class="chart-title">Where outbound went (today)</h3>
           <RouterLink class="cdr-link" to="/cdr">Open CDR →</RouterLink>
         </div>
         <p class="chart-tz">
@@ -85,7 +133,7 @@ const homeCc = computed(() => {
           <span v-if="homeCc"> · home {{ homeCc }}</span>
           <span v-if="tzHint"> · since midnight {{ tzHint }}</span>
         </p>
-        <HomeDoughnut :segments="destSegments" />
+        <HomeDoughnut :segments="destSegments" aria-label="Where outbound went today" />
       </div>
     </template>
   </section>
@@ -94,11 +142,16 @@ const homeCc = computed(() => {
 <style scoped>
 .cdr-charts {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 1rem;
 }
 .chart-card--wide {
   grid-column: 1 / -1;
+}
+@media (max-width: 72rem) {
+  .cdr-charts {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 @media (max-width: 52rem) {
   .cdr-charts {
