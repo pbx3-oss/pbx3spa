@@ -103,7 +103,7 @@ const cosruleExportColumns = computed(() => [
   { key: 'pkey', label: 'Key' },
   { key: 'cluster', label: 'Tenant', getValue: (c) => tenantPkeyDisplay(c) },
   { key: 'active', label: 'Active' },
-  { key: 'dialplan', label: 'Dialplan' },
+  { key: 'dialplan', label: 'Prefixes' },
   { key: 'orideopen', label: 'Tenant-wide Standard' },
   { key: 'orideclosed', label: 'Tenant-wide After-hours' },
   { key: 'description', label: 'Description' }
@@ -182,7 +182,7 @@ onMounted(loadCosrules)
     <header class="list-header">
       <h1>CoS rules</h1>
       <p class="lede">
-        Deny-pattern packs. Assign packs to phones via
+        Deny packs of +E.164 prefixes. Assign packs to phones via
         <router-link :to="{ name: 'cosprofiles' }">CoS profiles</router-link>. Use
         <strong>Tenant-wide</strong> to force a rule onto every profile.
       </p>
@@ -212,7 +212,7 @@ onMounted(loadCosrules)
           autocorrect="off"
           spellcheck="false"
           class="filter-input"
-          placeholder="Filter by key, tenant, name, or dialplan"
+          placeholder="Filter by key, tenant, name, or prefixes"
           aria-label="Filter Class of Service rules"
         />
       </p>
@@ -270,7 +270,7 @@ onMounted(loadCosrules)
               :class="sortClass('dialplan')"
               @click="setSort('dialplan')"
             >
-              Dialplan
+              Prefixes
             </th>
             <th
               class="th-sortable th-floor"
@@ -624,7 +624,7 @@ onMounted(loadCosrules)
   outline: none;
   border-color: #2563eb;
 }
-/* Long dialplan snippets: one line + tooltip via title */
+/* Long prefix snippets: one line + tooltip via title */
 .td-dialplan {
   max-width: 16rem;
   overflow: hidden;

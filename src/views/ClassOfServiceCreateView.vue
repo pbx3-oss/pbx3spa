@@ -120,7 +120,7 @@ async function onSubmit(e) {
     { ...clusterValidation, fieldId: 'cluster' }
   ]
   if (!dialplan.value || !String(dialplan.value).trim()) {
-    error.value = 'Dialplan is required'
+    error.value = 'Prefixes are required'
     return
   }
   if (!validateAll(validations)) {
@@ -250,12 +250,12 @@ async function onSubmit(e) {
         <FormField
           id="dialplan"
           v-model="dialplan"
-          label="Dialplan"
+          label="Prefixes"
           help-pkey="cosdialplan"
           multiline
           datablock
           :rows="10"
-          placeholder="Space-separated Asterisk patterns (required)"
+          placeholder="Space-separated +E.164 prefixes (e.g. +4470 +1264 INTL)"
           :required="true"
         />
         <p class="floor-heading">Tenant-wide</p>
