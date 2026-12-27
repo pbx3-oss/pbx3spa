@@ -69,6 +69,16 @@ const editLocalarea = ref('')
 const editLocaldplan = ref('')
 const editExtLen = ref('3')
 const editParkOverlay = ref('')
+const editAllowedNumbers = ref('')
+const savedAllowedNumbers = computed(() =>
+  String(tenant.value?.allowed_numbers ?? '')
+    .split(/\s+/)
+    .filter(Boolean)
+    .join('\n')
+)
+const allowedNumbersCount = computed(
+  () => editAllowedNumbers.value.split(/[\r\n,;]+/).filter((n) => n.trim() !== '').length
+)
 const editMaxin = ref('')
 const editMaxout = ref('')
 const editActive = ref('YES')
@@ -140,6 +150,7 @@ function syncEditFromTenant() {
   editDescription.value = t.description ?? ''
   editActive.value = String(t.active ?? 'YES').toUpperCase() === 'NO' ? 'NO' : 'YES'
   editParkOverlay.value = t.park_overlay ?? ''
+  editAllowedNumbers.value = savedAllowedNumbers.value
   editClusterclid.value = t.clusterclid != null && t.clusterclid !== '' ? String(t.clusterclid) : ''
   editLocalarea.value = t.localarea != null && t.localarea !== '' ? String(t.localarea) : ''
   editLocaldplan.value = t.localdplan != null && t.localdplan !== '' ? String(t.localdplan) : ''
@@ -345,7 +356,13 @@ async function saveEdit(e) {
       ...buildAdvancedPayload(formAdvanced),
       ...buildCallRecordingPayload(formCallRecording),
       ...buildCallControlPayload(formCallControl),
-      ...(emergencyChanged ? { emergency } : {})
+      ...(emergencyChanged ? { emergency } : {}),
+      ...(auth.isAdmin &&
+      tenant.value?.serving_country &&
+      Object.prototype.hasOwnProperty.call(tenant.value, 'allowed_numbers') &&
+      editAllowedNumbers.value !== savedAllowedNumbers.value
+        ? { allowed_numbers: editAllowedNumbers.value }
+        : {})
     })
     await fetchTenant()
     notifyConfigSaved(toast, `Tenant ${pkey.value} saved`)
@@ -555,6 +572,39 @@ async function confirmAndDelete() {
               help-pkey="ext_len"
             />
           </div>
+
+          <template
+            v-if="
+              tenant?.serving_country &&
+              Object.prototype.hasOwnProperty.call(tenant, 'allowed_numbers')
+            "
+          >
+            <h2 class="detail-heading">Allowed numbers</h2>
+            <div class="form-fields">
+              <div class="tenant-allowed-numbers">
+                <FormField
+                  id="edit-allowed-numbers"
+                  v-model="editAllowedNumbers"
+                  label="Allowed numbers"
+                  :multiline="true"
+                  :rows="6"
+                  :disabled="!auth.isAdmin"
+                  placeholder="+18765550100"
+                  hide-help
+                />
+                <p id="allowed-numbers-help">
+                  Enter one complete phone number per line, preferably starting with + and the
+                  country code. Everyone in this tenant can call these exact numbers, even when
+                  Class of Service blocks their country or range. These numbers are also excluded
+                  from fraud detection. All other numbers follow the existing rules.
+                  <template v-if="allowedNumbersCount">
+                    {{ allowedNumbersCount }}
+                    {{ allowedNumbersCount === 1 ? 'number' : 'numbers' }} entered.
+                  </template>
+                </p>
+              </div>
+            </div>
+          </template>
 
           <h2 class="detail-heading">Parking</h2>
           <div class="form-fields">
@@ -935,6 +985,14 @@ async function confirmAndDelete() {
 </template>
 
 <style scoped>
+.tenant-allowed-numbers {
+  grid-column: 1 / -1;
+}
+.tenant-allowed-numbers p {
+  margin: 0.35rem 0 0;
+  color: #475569;
+  font-size: 0.875rem;
+}
 .detail-view {
   max-width: 52rem;
 }
