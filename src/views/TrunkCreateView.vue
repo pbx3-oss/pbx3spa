@@ -9,6 +9,7 @@ import { useFormValidation, validateAll, focusFirstError } from '@/composables/u
 import { validateTrunkPkey } from '@/utils/validation'
 import { fieldErrors, firstErrorMessage } from '@/utils/formErrors'
 import FormField from '@/components/forms/FormField.vue'
+import CosTrunkWarning from '@/components/CosTrunkWarning.vue'
 import FormSelect from '@/components/forms/FormSelect.vue'
 import PanelBackLink from '@/components/PanelBackLink.vue'
 import { useUnsavedForm } from '@/composables/useUnsavedForm'
@@ -17,7 +18,7 @@ import { notifyConfigSaved } from '@/utils/commitStatus'
 const router = useRouter()
 const toast = useToastStore()
 const { loadFleetPosture, isFleetNode } = useFleetPosture()
-const { ensureFetched, applySchemaDefaults } = useSchema()
+const { getSchema, ensureFetched, applySchemaDefaults } = useSchema()
 const { markDirty, beginHydrate, markClean } = useUnsavedForm()
 const fleetBlocked = ref(false)
 const technology = ref('SIP')
@@ -30,6 +31,16 @@ const description = ref('')
 const host = ref('')
 const password = ref('')
 const transport = ref('udp')
+const transform = ref('')
+const cosMap = ref('')
+const schemaReady = ref(false)
+const supportsCosMap = computed(() => {
+  if (!schemaReady.value) return false
+  const schema = getSchema('trunks')
+  return (schema?.updateable ?? []).includes('cos_map') &&
+    Object.prototype.hasOwnProperty.call(schema?.defaults ?? {}, 'cos_map')
+})
+const savedCosWarnings = ref([])
 const error = ref('')
 const loading = ref(false)
 const pkeyInput = ref(null)
@@ -56,6 +67,8 @@ function resetForm() {
   host.value = ''
   password.value = ''
   transport.value = 'udp'
+  transform.value = ''
+  cosMap.value = ''
   pkeyValidation.reset()
   error.value = ''
 }
@@ -71,6 +84,7 @@ onMounted(async () => {
     return
   }
   await ensureFetched()
+  schemaReady.value = true
   applySchemaDefaults('trunks', { cluster, transport, cname, description })
   await markClean()
 })
@@ -126,6 +140,8 @@ async function onSubmit(e) {
       username: pkey.value.trim(),
       host: isSipAcceptReg.value ? 'dynamic' : host.value.trim()
     }
+    if (transform.value.trim()) body.transform = transform.value.trim()
+    if (supportsCosMap.value && cosMap.value.trim()) body.cos_map = cosMap.value.trim()
     if (cname.value.trim()) body.cname = cname.value.trim()
     if (description.value.trim()) body.description = description.value.trim()
     if (isSIP.value) {
@@ -134,7 +150,8 @@ async function onSubmit(e) {
       if (sipRegMode.value === 'SND') body.pjsipreg = 'SND'
       else if (sipRegMode.value === 'RCV') body.pjsipreg = 'RCV'
     }
-    await getApiClient().post('trunks', body)
+    const saved = await getApiClient().post('trunks', body)
+    savedCosWarnings.value = Array.isArray(saved?.cos_warnings) ? saved.cos_warnings : []
     notifyConfigSaved(toast, `Trunk ${pkey.value.trim()} created`)
     beginHydrate()
     resetForm()
@@ -178,6 +195,7 @@ function onKeydown(e) {
 
     <form class="form" autocomplete="off" @submit="onSubmit">
       <p v-if="error" id="trunk-create-error" class="error" role="alert">{{ error }}</p>
+      <CosTrunkWarning v-for="warning in savedCosWarnings" :key="warning" :message="`Saved: ${warning}`" />
 
       <div v-if="fleetBlocked" class="actions actions-top">
         <button type="button" class="secondary" @click="goBack">Back to Trunks</button>
@@ -262,6 +280,31 @@ function onKeydown(e) {
             isSipTrusted ? 'Optional for trusted peer' : 'Required for send/accept registration'
           "
           autocomplete="off"
+        />
+      </div>
+
+      <h2 class="detail-heading">Outbound dialing</h2>
+      <div class="form-fields">
+        <FormField
+          id="transform"
+          v-model="transform"
+          label="Outbound transform"
+          help-pkey="transform"
+          type="text"
+          placeholder="e.g. 00:+ 0:+44 for UK"
+        />
+        <CosTrunkWarning :transform="transform" :fleet="isFleetNode()" />
+        <FormField
+          v-if="supportsCosMap"
+          id="cos_map"
+          v-model="cosMap"
+          label="CoS mappings and service codes"
+          help-pkey="cos_map"
+          type="text"
+          :multiline="true"
+          datablock
+          :rows="3"
+          placeholder="e.g. 101 5551234=+4419245551234"
         />
       </div>
 

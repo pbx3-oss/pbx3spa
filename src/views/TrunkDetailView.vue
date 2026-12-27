@@ -7,6 +7,7 @@ import { useFleetPosture } from '@/composables/useFleetPosture'
 import { useToastStore } from '@/stores/toast'
 import { firstErrorMessage } from '@/utils/formErrors'
 import FormField from '@/components/forms/FormField.vue'
+import CosTrunkWarning from '@/components/CosTrunkWarning.vue'
 import FormSelect from '@/components/forms/FormSelect.vue'
 import FormToggle from '@/components/forms/FormToggle.vue'
 import FormReadonly from '@/components/forms/FormReadonly.vue'
@@ -85,6 +86,9 @@ function normalizeYesNo(val) {
 
 const editTransform = ref('')
 const editInboundTransform = ref('')
+const editCosMap = ref('')
+const savedCosWarnings = ref([])
+const supportsCosMap = computed(() => trunk.value != null && Object.prototype.hasOwnProperty.call(trunk.value, 'cos_map'))
 const editPjsipOverlay = ref('')
 const saveError = ref('')
 const saving = ref(false)
@@ -122,6 +126,7 @@ async function fetchTrunk() {
       trunk.value?.pkey === 'Egress' || trunk.value?.pkey === 'EgressFailover'
     editTransform.value = rawTransform || (isEgressPkey ? UK_EGRESS_TRANSFORM : '')
     editInboundTransform.value = (trunk.value?.inbound_transform ?? '').toString()
+    editCosMap.value = (trunk.value?.cos_map ?? '').toString()
     editPjsipOverlay.value = trunk.value?.pjsip_overlay ?? ''
     if (isManufacturedFleetEgress.value) {
       editActive.value = 'YES'
@@ -214,11 +219,15 @@ async function saveEdit(e) {
           })(),
           inbound_transform: editInboundTransform.value.trim() || null
         }
+    if (supportsCosMap.value && editCosMap.value.trim() !== (trunk.value?.cos_map ?? '').toString().trim()) {
+      body.cos_map = editCosMap.value.trim() || null
+    }
     if (!manufactured && auth.isAdmin) {
       body.pjsip_overlay = editPjsipOverlay.value.trim() || null
     }
     if (!manufactured && editPassword.value.trim()) body.password = editPassword.value.trim()
-    await getApiClient().put(`trunks/${encodeURIComponent(shortuid.value)}`, body)
+    const saved = await getApiClient().put(`trunks/${encodeURIComponent(shortuid.value)}`, body)
+    savedCosWarnings.value = Array.isArray(saved?.cos_warnings) ? saved.cos_warnings : []
     await fetchTrunk()
     notifyConfigSaved(toast, `Trunk saved`)
   } catch (err) {
@@ -287,6 +296,7 @@ async function confirmAndDelete() {
 
         <form class="edit-form" autocomplete="off" @submit="saveEdit">
           <p v-if="saveError" id="trunk-edit-error" class="error" role="alert">{{ saveError }}</p>
+          <CosTrunkWarning v-for="warning in savedCosWarnings" :key="warning" :message="`Saved: ${warning}`" />
 
           <div class="edit-actions edit-actions-top">
             <button type="submit" :disabled="saving">{{ saving ? 'Saving…' : 'Save' }}</button>
@@ -475,6 +485,19 @@ async function confirmAndDelete() {
               <FormField id="edit-callerid" v-model="editCallerid" label="Caller ID" type="text" hide-help />
               <FormField id="edit-inprefix" v-model="editInprefix" label="In prefix" type="text" />
               <FormField id="edit-transform" v-model="editTransform" label="Outbound transform" type="text" />
+              <CosTrunkWarning :transform="editTransform" :fleet="isFleetNode()" :active="editActive === 'YES'" />
+              <FormField
+                v-if="supportsCosMap"
+                id="edit-cos_map"
+                v-model="editCosMap"
+                label="CoS mappings and service codes"
+                help-pkey="cos_map"
+                type="text"
+                :multiline="true"
+                datablock
+                :rows="3"
+                placeholder="e.g. 101"
+              />
             </template>
           </div>
 
@@ -485,6 +508,19 @@ async function confirmAndDelete() {
               <FormField id="edit-inprefix" v-model="editInprefix" label="In prefix" type="text" />
               <FormField id="edit-match" v-model="editMatch" label="Match" type="text" />
               <FormField id="edit-transform" v-model="editTransform" label="Outbound transform" type="text" />
+              <CosTrunkWarning :transform="editTransform" :fleet="isFleetNode()" :active="editActive === 'YES'" />
+              <FormField
+                v-if="supportsCosMap"
+                id="edit-cos_map"
+                v-model="editCosMap"
+                label="CoS mappings and service codes"
+                help-pkey="cos_map"
+                type="text"
+                :multiline="true"
+                datablock
+                :rows="3"
+                placeholder="e.g. 101 5551234=+4419245551234"
+              />
               <FormField
                 id="edit-inbound_transform"
                 v-model="editInboundTransform"
