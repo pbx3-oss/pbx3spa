@@ -10,6 +10,8 @@ import { normalizeList } from '@/utils/listResponse'
 import { loadTenantOptions } from '@/utils/loadTenantOptions'
 import { fieldErrors, firstErrorMessage } from '@/utils/formErrors'
 import FormField from '@/components/forms/FormField.vue'
+import CountryCallWarnings from '@/components/CountryCallWarnings.vue'
+import { useAuthStore } from '@/stores/auth'
 import FormSelect from '@/components/forms/FormSelect.vue'
 import FormSegmentedPill from '@/components/forms/FormSegmentedPill.vue'
 import FormToggle from '@/components/forms/FormToggle.vue'
@@ -20,6 +22,7 @@ import { useUnsavedForm } from '@/composables/useUnsavedForm'
 import { notifyConfigSaved } from '@/utils/commitStatus'
 
 const router = useRouter()
+const emergencyAuth = useAuthStore()
 const toast = useToastStore()
 const { ensureFetched, applySchemaDefaults, getSchema } = useSchema()
 const { loadFleetPosture, isFleetNode } = useFleetPosture()
@@ -386,6 +389,11 @@ function onKeydown(e) {
           :required="true"
           :loading="tenantsLoading"
           @blur="clusterValidation.onBlur"
+        />
+        <CountryCallWarnings
+          kind="extension"
+          :enabled="emergencyAuth.isAdmin && /^[0-9]{2,6}$/.test(String(pkey).trim())"
+          :params="{ tenant: cluster, number: String(pkey).trim() }"
         />
         <FormField
           id="desc"

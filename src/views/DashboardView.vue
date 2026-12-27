@@ -8,6 +8,7 @@ import HomeCdrCharts from '@/components/home/HomeCdrCharts.vue'
 import HomeSysnotesDetail from '@/components/home/HomeSysnotesDetail.vue'
 import { useHomePulse } from '@/composables/useHomePulse'
 import { useAuthStore } from '@/stores/auth'
+import ServingCountryNotice from '@/components/ServingCountryNotice.vue'
 
 const auth = useAuthStore()
 
@@ -181,6 +182,8 @@ function reboot() {
         <span class="dashboard-heading-instance">{{ auth.displayInstanceLabel }}</span>
       </template>
     </h1>
+
+    <ServingCountryNotice v-if="auth.isAdmin" />
 
     <section v-if="auth.canAccessPanels" class="account-strip" aria-label="Account">
       <p class="account-strip-text">

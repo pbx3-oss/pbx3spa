@@ -7,6 +7,7 @@ import { useToastStore } from '@/stores/toast'
 import { loadTenantOptions } from '@/utils/loadTenantOptions'
 import { firstErrorMessage } from '@/utils/formErrors'
 import FormField from '@/components/forms/FormField.vue'
+import CosDestinationsField from '@/components/CosDestinationsField.vue'
 import FormSelect from '@/components/forms/FormSelect.vue'
 import FormToggle from '@/components/forms/FormToggle.vue'
 import FormReadonly from '@/components/forms/FormReadonly.vue'
@@ -124,7 +125,7 @@ async function saveEdit(e) {
   e.preventDefault()
   saveError.value = ''
   if (!editDialplan.value || !String(editDialplan.value).trim()) {
-    saveError.value = 'Prefixes are required'
+    saveError.value = 'Select Block all international calls or enter at least one blocked prefix'
     return
   }
   saving.value = true
@@ -142,7 +143,10 @@ async function saveEdit(e) {
     }
     await getApiClient().put(`cosrules/${encodeURIComponent(shortuid.value)}`, body)
     await fetchCosrule()
-    notifyConfigSaved(toast, `Class of Service rule ${cosrule.value?.cname || cosrule.value?.pkey || ''} saved`)
+    notifyConfigSaved(
+      toast,
+      `Class of Service rule ${cosrule.value?.cname || cosrule.value?.pkey || ''} saved`
+    )
   } catch (err) {
     saveError.value = firstErrorMessage(err, 'Failed to update Class of Service rule')
   } finally {
@@ -284,16 +288,12 @@ const showUid = computed(() => {
 
           <h2 class="detail-heading">Settings</h2>
           <div class="form-fields form-fields-compact">
-            <FormField
+            <CosDestinationsField
               id="edit-dialplan"
               v-model="editDialplan"
-              label="Prefixes (required)"
-              help-pkey="cosdialplan"
-              multiline
-              datablock
+              :tenants="tenants"
+              :cluster="editCluster"
               :rows="3"
-              placeholder="Space-separated +E.164 prefixes (e.g. +4470 +1264)"
-              :required="true"
             />
             <p class="floor-heading">Tenant-wide</p>
             <p class="muted-note floor-lede">

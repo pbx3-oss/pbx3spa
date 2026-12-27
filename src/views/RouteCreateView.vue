@@ -7,6 +7,8 @@ import { useToastStore } from '@/stores/toast'
 import { useFormValidation, validateAll, focusFirstError } from '@/composables/useFormValidation'
 import { validateRoutePkey, validateTenant, validateDialplan } from '@/utils/validation'
 import { normalizeList } from '@/utils/listResponse'
+import RouteEmergencyInfo from '@/components/RouteEmergencyInfo.vue'
+import { splitEmergencyNumbers } from '@/utils/emergencyNumbers'
 import { loadTenantOptions } from '@/utils/loadTenantOptions'
 import { fieldErrors, firstErrorMessage } from '@/utils/formErrors'
 import FormField from '@/components/forms/FormField.vue'
@@ -65,12 +67,16 @@ const pkeyInput = ref(null)
 
 const pkeyValidation = useFormValidation(pkey, validateRoutePkey)
 const clusterValidation = useFormValidation(cluster, validateTenant)
+const selectedTenant = computed(
+  () =>
+    tenants.value.find(
+      (row) => row.pkey === cluster.value || row.shortuid === cluster.value || row.id === cluster.value
+    ) || null
+)
 const dialplanValidation = useFormValidation(dialplan, (v) => {
-  const t = tenants.value.find(
-    (row) => row.pkey === cluster.value || row.shortuid === cluster.value || row.id === cluster.value
-  )
+  const t = selectedTenant.value
   const extLen = t?.ext_len != null ? Number(t.ext_len) : 3
-  return validateDialplan(v, extLen)
+  return validateDialplan(v, extLen, t?.serving_country ? splitEmergencyNumbers(t.emergency) : [])
 })
 
 const tenantOptions = computed(() => {
@@ -327,6 +333,7 @@ onMounted(async () => {
           :required="true"
           @blur="dialplanValidation.onBlur"
         />
+        <RouteEmergencyInfo :tenant="selectedTenant" />
       </div>
 
       <h2 v-if="!hideRoutePaths()" class="detail-heading">Paths (trunks)</h2>

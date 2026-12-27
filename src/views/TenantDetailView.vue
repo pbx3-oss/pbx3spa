@@ -37,6 +37,10 @@ import { useSessionContext } from '@/composables/useSessionContext'
 import { useAuthStore } from '@/stores/auth'
 import { useFleetPosture } from '@/composables/useFleetPosture'
 import { useUnsavedForm } from '@/composables/useUnsavedForm'
+import { countryLabel } from '@/utils/servingCountry'
+import CountryCallWarnings from '@/components/CountryCallWarnings.vue'
+import TenantEmergencyField from '@/components/TenantEmergencyField.vue'
+import { emergencyNumbersError } from '@/utils/emergencyNumbers'
 
 const route = useRoute()
 const router = useRouter()
@@ -50,6 +54,13 @@ function isReadOnly(field) {
   return getSchema('tenants')?.read_only?.includes(field) ?? false
 }
 const tenant = ref(null)
+const tenantCountry = computed(() => {
+  try {
+    return tenant.value?.serving_country_config ? JSON.parse(tenant.value.serving_country_config) : null
+  } catch {
+    return null
+  }
+})
 const loading = ref(true)
 const error = ref('')
 const editDescription = ref('')
@@ -304,6 +315,16 @@ function cancelEdit() {
 async function saveEdit(e) {
   e.preventDefault()
   saveError.value = ''
+  const emergency = String(formAdvanced.emergency ?? '').trim()
+  const emergencyChanged =
+    !!tenant.value?.serving_country && emergency !== String(tenant.value?.emergency ?? '').trim()
+  if (emergencyChanged) {
+    const message = emergencyNumbersError(emergency)
+    if (message) {
+      saveError.value = message
+      return
+    }
+  }
   saving.value = true
   try {
     await getApiClient().put(`tenants/${encodeURIComponent(pkey.value)}`, {
@@ -323,7 +344,8 @@ async function saveEdit(e) {
       ...buildTimersPayload(formTimers),
       ...buildAdvancedPayload(formAdvanced),
       ...buildCallRecordingPayload(formCallRecording),
-      ...buildCallControlPayload(formCallControl)
+      ...buildCallControlPayload(formCallControl),
+      ...(emergencyChanged ? { emergency } : {})
     })
     await fetchTenant()
     notifyConfigSaved(toast, `Tenant ${pkey.value} saved`)
@@ -411,6 +433,13 @@ async function confirmAndDelete() {
 
           <h2 class="detail-heading">Identity</h2>
           <div class="form-fields">
+            <FormReadonly
+              v-if="tenantCountry"
+              id="edit-serving-country"
+              label="Serving country"
+              :value="countryLabel(tenantCountry)"
+              hide-help
+            />
             <FormReadonly
               v-if="isReadOnly('shortuid')"
               id="edit-identity-shortuid"
@@ -500,6 +529,23 @@ async function confirmAndDelete() {
               label="Local dialplan"
               type="text"
               placeholder="e.g. _X."
+            />
+            <TenantEmergencyField
+              v-if="tenant?.serving_country"
+              id="edit-identity-emergency"
+              v-model="formAdvanced.emergency"
+              :country="tenantCountry"
+            />
+            <CountryCallWarnings
+              kind="tenant"
+              :enabled="!!tenant?.serving_country && auth.isAdmin"
+              :params="{
+                tenant: tenant?.shortuid,
+                clusterclid: editClusterclid,
+                localarea: editLocalarea,
+                localdplan: editLocaldplan,
+                emergency: formAdvanced.emergency
+              }"
             />
             <FormSelect
               id="edit-identity-ext-len"
@@ -688,7 +734,10 @@ async function confirmAndDelete() {
 
           <h2 class="detail-heading">Advanced</h2>
           <div class="form-fields advanced-fields">
-            <template v-for="f in ADVANCED_FIELDS" :key="f.key">
+            <template
+              v-for="f in ADVANCED_FIELDS.filter((f) => !(tenant?.serving_country && f.key === 'emergency'))"
+              :key="f.key"
+            >
               <FormToggle
                 v-if="f.type === 'boolean'"
                 :id="`edit-adv-${f.key}`"

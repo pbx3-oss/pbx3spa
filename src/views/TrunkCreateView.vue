@@ -11,8 +11,11 @@ import { fieldErrors, firstErrorMessage } from '@/utils/formErrors'
 import FormField from '@/components/forms/FormField.vue'
 import CosTrunkWarning from '@/components/CosTrunkWarning.vue'
 import FormSelect from '@/components/forms/FormSelect.vue'
+import FormToggle from '@/components/forms/FormToggle.vue'
 import PanelBackLink from '@/components/PanelBackLink.vue'
 import { useUnsavedForm } from '@/composables/useUnsavedForm'
+import { loadServingCountry, countryLabel } from '@/utils/servingCountry'
+import CountryCallWarnings from '@/components/CountryCallWarnings.vue'
 import { notifyConfigSaved } from '@/utils/commitStatus'
 
 const router = useRouter()
@@ -32,6 +35,8 @@ const host = ref('')
 const password = ref('')
 const transport = ref('udp')
 const transform = ref('')
+const servingCountry = ref(null)
+const countryConfig = computed(() => servingCountry.value?.config ?? null)
 const cosMap = ref('')
 const schemaReady = ref(false)
 const supportsCosMap = computed(() => {
@@ -39,6 +44,13 @@ const supportsCosMap = computed(() => {
   const schema = getSchema('trunks')
   return (schema?.updateable ?? []).includes('cos_map') &&
     Object.prototype.hasOwnProperty.call(schema?.defaults ?? {}, 'cos_map')
+})
+const sendPai = ref('NO')
+const supportsSendPai = computed(() => {
+  if (!schemaReady.value || technology.value !== 'SIP') return false
+  const schema = getSchema('trunks')
+  return (schema?.updateable ?? []).includes('send_pai') &&
+    Object.prototype.hasOwnProperty.call(schema?.defaults ?? {}, 'send_pai')
 })
 const savedCosWarnings = ref([])
 const error = ref('')
@@ -52,6 +64,11 @@ const sipRegModeOptions = [
   { value: 'RCV', label: 'Accept registration from provider' },
   { value: 'TRUSTED', label: 'Trusted peer (no outbound registration)' }
 ]
+const transformPlaceholder = computed(() => {
+  if (countryConfig.value) return `e.g. ${countryConfig.value.transform}`
+  if (!servingCountry.value || servingCountry.value.state === 'legacy') return 'e.g. 00:+ 0:+44 for UK'
+  return 'e.g. 00:+'
+})
 const isSIP = computed(() => technology.value === 'SIP')
 const isSipSendReg = computed(() => isSIP.value && sipRegMode.value === 'SND')
 const isSipAcceptReg = computed(() => isSIP.value && sipRegMode.value === 'RCV')
@@ -67,8 +84,9 @@ function resetForm() {
   host.value = ''
   password.value = ''
   transport.value = 'udp'
-  transform.value = ''
+  transform.value = countryConfig.value?.transform ?? ''
   cosMap.value = ''
+  sendPai.value = 'NO'
   pkeyValidation.reset()
   error.value = ''
 }
@@ -86,6 +104,14 @@ onMounted(async () => {
   await ensureFetched()
   schemaReady.value = true
   applySchemaDefaults('trunks', { cluster, transport, cname, description })
+  try {
+    servingCountry.value = await loadServingCountry()
+    if (countryConfig.value && transform.value === '') {
+      transform.value = countryConfig.value.transform
+    }
+  } catch {
+    servingCountry.value = { state: 'unavailable', config: null }
+  }
   await markClean()
 })
 
@@ -142,6 +168,7 @@ async function onSubmit(e) {
     }
     if (transform.value.trim()) body.transform = transform.value.trim()
     if (supportsCosMap.value && cosMap.value.trim()) body.cos_map = cosMap.value.trim()
+    if (supportsSendPai.value && sendPai.value === 'YES') body.send_pai = 'YES'
     if (cname.value.trim()) body.cname = cname.value.trim()
     if (description.value.trim()) body.description = description.value.trim()
     if (isSIP.value) {
@@ -291,9 +318,31 @@ function onKeydown(e) {
           label="Outbound transform"
           help-pkey="transform"
           type="text"
-          placeholder="e.g. 00:+ 0:+44 for UK"
+          :placeholder="transformPlaceholder"
         />
+        <p v-if="countryConfig" class="country-hint">
+          Suggested for {{ countryLabel(countryConfig) }}:
+          <code>{{ countryConfig.transform }}</code>.
+          <button type="button" class="country-use" @click="transform = countryConfig.transform; markDirty()">
+            Use country transform
+          </button>
+        </p>
         <CosTrunkWarning :transform="transform" :fleet="isFleetNode()" />
+        <CountryCallWarnings
+          kind="trunk"
+          :enabled="!!countryConfig"
+          :params="{ cluster, inbound_transform: '' }"
+        />
+        <FormToggle
+          v-if="supportsSendPai"
+          id="send_pai"
+          v-model="sendPai"
+          label="Send P-Asserted-Identity (PAID)"
+          yes-value="YES"
+          no-value="NO"
+          hide-help
+          hint="Enable this for trusted carriers that require P-Asserted-Identity, such as Gamma. The header carries the caller identity, including on forwarded and transferred calls. Tenants with a serving country send this identity in +E.164 format. Withheld callers remain withheld using a Privacy header."
+        />
         <FormField
           v-if="supportsCosMap"
           id="cos_map"
@@ -304,7 +353,7 @@ function onKeydown(e) {
           :multiline="true"
           datablock
           :rows="3"
-          placeholder="e.g. 101 5551234=+4419245551234"
+          :placeholder="countryConfig ? `e.g. 101 5551234=+${countryConfig.dial_code}5551234` : 'e.g. 101 5551234=+4419245551234'"
         />
       </div>
 
@@ -380,5 +429,19 @@ function onKeydown(e) {
 }
 .actions button.secondary:hover {
   background: #f1f5f9;
+}
+.country-hint {
+  color: #475569;
+  font-size: 0.875rem;
+  overflow-wrap: anywhere;
+}
+.country-use {
+  border: 0;
+  background: none;
+  color: #2563eb;
+  cursor: pointer;
+  text-decoration: underline;
+  padding: 0;
+  font: inherit;
 }
 </style>
