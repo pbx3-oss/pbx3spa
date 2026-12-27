@@ -124,7 +124,7 @@ async function saveEdit(e) {
   e.preventDefault()
   saveError.value = ''
   if (!editDialplan.value || !String(editDialplan.value).trim()) {
-    saveError.value = 'Dialplan is required'
+    saveError.value = 'Prefixes are required'
     return
   }
   saving.value = true
@@ -287,12 +287,12 @@ const showUid = computed(() => {
             <FormField
               id="edit-dialplan"
               v-model="editDialplan"
-              label="Dialplan (required)"
+              label="Prefixes (required)"
               help-pkey="cosdialplan"
               multiline
               datablock
               :rows="3"
-              placeholder="Space-separated Asterisk patterns (e.g. _070. _001268.)"
+              placeholder="Space-separated +E.164 prefixes (e.g. +4470 +1264)"
               :required="true"
             />
             <p class="floor-heading">Tenant-wide</p>
