@@ -55,8 +55,9 @@ async function parseJsonResponse(res) {
     clearFleetGatekeeperToken()
   }
   if (!res.ok) {
-    const msg = data?.error || data?.message || `Gatekeeper ${res.status}`
+    const msg = data?.error || data?.message || data?.repair || `Gatekeeper ${res.status}`
     const err = new Error(msg)
+    err.status = res.status
     if (Array.isArray(data?.blocking_tenants)) {
       err.blockingTenants = data.blocking_tenants
     }
@@ -326,6 +327,22 @@ export function registerFleetTenantDomain(shortuid) {
   return gkFetch(`/api/v1/tenants/${encodeURIComponent(shortuid)}/register-domain`, {
     method: 'POST',
     body: '{}'
+  })
+}
+
+export function fleetTenantCountryApi(shortuid) {
+  const path = `/api/v1/tenants/${encodeURIComponent(shortuid)}/serving-country`
+  return {
+    show: () => gkFetch(path),
+    preview: (body) => gkFetch(`${path}/preview`, { method: 'POST', body: JSON.stringify(body) }),
+    save: (body) => gkFetch(path, { method: 'PUT', body: JSON.stringify(body) })
+  }
+}
+
+export function syncFleetTenantCountry(shortuid) {
+  return gkFetch(`/api/v1/tenants/${encodeURIComponent(shortuid)}/sync-country`, {
+    method: 'POST',
+    body: JSON.stringify({ confirm: true })
   })
 }
 

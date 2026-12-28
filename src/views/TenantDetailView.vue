@@ -40,6 +40,7 @@ import { useUnsavedForm } from '@/composables/useUnsavedForm'
 import { countryLabel } from '@/utils/servingCountry'
 import CountryCallWarnings from '@/components/CountryCallWarnings.vue'
 import TenantEmergencyField from '@/components/TenantEmergencyField.vue'
+import TenantCountryPanel from '@/components/TenantCountryPanel.vue'
 import { emergencyNumbersError } from '@/utils/emergencyNumbers'
 
 const route = useRoute()
@@ -965,6 +966,12 @@ async function confirmAndDelete() {
             </button>
           </div>
         </form>
+
+        <TenantCountryPanel
+          :tenant="String(tenant.shortuid || tenant.pkey)"
+          :fleet="fleetLocked"
+          @saved="fetchTenant"
+        />
       </div>
     </template>
 

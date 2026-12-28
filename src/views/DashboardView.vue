@@ -9,6 +9,7 @@ import HomeSysnotesDetail from '@/components/home/HomeSysnotesDetail.vue'
 import { useHomePulse } from '@/composables/useHomePulse'
 import { useAuthStore } from '@/stores/auth'
 import ServingCountryNotice from '@/components/ServingCountryNotice.vue'
+import TenantCountryReadOnly from '@/components/TenantCountryReadOnly.vue'
 
 const auth = useAuthStore()
 
@@ -184,6 +185,7 @@ function reboot() {
     </h1>
 
     <ServingCountryNotice v-if="auth.isAdmin" />
+    <TenantCountryReadOnly v-else-if="auth.canTenantPanels" />
 
     <section v-if="auth.canAccessPanels" class="account-strip" aria-label="Account">
       <p class="account-strip-text">
