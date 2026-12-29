@@ -528,9 +528,9 @@ async function confirmAndDelete() {
               v-model="editClusterclid"
               label="CLID"
               type="text"
-              inputmode="numeric"
-              pattern="[0-9]*"
-              placeholder="digits (leading zeros OK)"
+              inputmode="tel"
+              pattern="\+?[0-9]*"
+              placeholder="+E.164 or national digits"
             />
             <FormField
               id="edit-identity-localarea"

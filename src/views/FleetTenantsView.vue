@@ -407,9 +407,9 @@ onUnmounted(() => {
         <input
           v-model="createForm.clusterclid"
           type="text"
-          inputmode="numeric"
+          inputmode="tel"
           autocomplete="off"
-          placeholder="digits"
+          placeholder="+E.164 or national digits"
         />
       </label>
       <label>

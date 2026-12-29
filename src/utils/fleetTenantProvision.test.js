@@ -38,4 +38,15 @@ describe('buildProvisionBody', () => {
     })
     expect(r.ok).toBe(false)
   })
+
+  it('accepts +E.164 CLID', () => {
+    const r = buildProvisionBody({
+      instance_id: 'i1',
+      pkey: 'acme',
+      description: 'Acme',
+      clusterclid: '+441924919766'
+    })
+    expect(r.ok).toBe(true)
+    expect(r.body.clusterclid).toBe('+441924919766')
+  })
 })

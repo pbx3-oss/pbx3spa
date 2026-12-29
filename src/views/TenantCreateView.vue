@@ -146,7 +146,7 @@ async function onSubmit(e) {
     const body = {
       pkey: pkey.value.trim(),
       description: description.value.trim(),
-      // API: nullable|string|regex digits — do not parseNum (edit path sends string)
+      // API: nullable|string|regex optional + then digits — do not parseNum (edit path sends string)
       ...(clusterclid.value.trim() !== '' && {
         clusterclid: clusterclid.value.trim()
       }),
@@ -314,9 +314,9 @@ onMounted(async () => {
           v-model="clusterclid"
           label="CLID"
           type="text"
-          inputmode="numeric"
-          pattern="[0-9]*"
-          placeholder="digits (leading zeros OK)"
+          inputmode="tel"
+          pattern="\+?[0-9]*"
+          placeholder="+E.164 or national digits"
         />
         <FormField
           id="localarea"
