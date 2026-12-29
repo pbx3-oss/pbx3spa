@@ -10,6 +10,8 @@ import FormField from '@/components/forms/FormField.vue'
 import CosTrunkWarning from '@/components/CosTrunkWarning.vue'
 import FormSelect from '@/components/forms/FormSelect.vue'
 import FormToggle from '@/components/forms/FormToggle.vue'
+import TrunkIdentityFields from '@/components/TrunkIdentityFields.vue'
+import { formatIdentityPolicy, parseIdentityPolicy } from '@/utils/identityPolicy'
 import FormReadonly from '@/components/forms/FormReadonly.vue'
 import DeleteConfirmModal from '@/components/DeleteConfirmModal.vue'
 import PanelBackLink from '@/components/PanelBackLink.vue'
@@ -97,6 +99,14 @@ const editTransform = ref('')
 const editInboundTransform = ref('')
 const editSendPai = ref('NO')
 const initialSendPai = ref('NO')
+const editIdentity = ref(parseIdentityPolicy(''))
+const initialIdentityPolicy = ref('')
+const supportsIdentityPolicy = computed(() =>
+  trunk.value != null &&
+  Object.prototype.hasOwnProperty.call(trunk.value, 'identity_policy') &&
+  editTechnology.value === 'SIP' &&
+  !isManufacturedFleetEgress.value
+)
 const supportsSendPai = computed(() =>
   trunk.value != null &&
   Object.prototype.hasOwnProperty.call(trunk.value, 'send_pai') &&
@@ -156,6 +166,8 @@ async function fetchTrunk() {
     editCosMap.value = (trunk.value?.cos_map ?? '').toString()
     initialSendPai.value = trunkSendPai(trunk.value)
     editSendPai.value = initialSendPai.value
+    initialIdentityPolicy.value = (trunk.value?.identity_policy ?? '').toString()
+    editIdentity.value = parseIdentityPolicy(initialIdentityPolicy.value)
     editPjsipOverlay.value = trunk.value?.pjsip_overlay ?? ''
     if (isManufacturedFleetEgress.value) {
       editActive.value = 'YES'
@@ -253,6 +265,12 @@ async function saveEdit(e) {
     }
     if (supportsSendPai.value && editSendPai.value !== initialSendPai.value) {
       body.send_pai = editSendPai.value
+    }
+    if (supportsIdentityPolicy.value) {
+      const nextPolicy = formatIdentityPolicy(editIdentity.value)
+      if (nextPolicy !== initialIdentityPolicy.value) {
+        body.identity_policy = nextPolicy || null
+      }
     }
     if (!manufactured && auth.isAdmin) {
       body.pjsip_overlay = editPjsipOverlay.value.trim() || null
@@ -557,7 +575,12 @@ async function confirmAndDelete() {
                 no-value="NO"
                 hide-help
                 :disabled="isReadOnly('send_pai')"
-                hint="Enable this for trusted carriers that require P-Asserted-Identity, such as Gamma. The header carries the caller identity, including on forwarded and transferred calls. Tenants with a serving country send this identity in +E.164 format. Withheld callers remain withheld using a Privacy header."
+                hint="Enable this for trusted carriers that require P-Asserted-Identity, such as Gamma. Direct calls send the tenant caller ID on this header. Hairpin calls keep the original caller on From and send the tenant caller ID on P-Asserted-Identity. Withheld callers remain withheld using a Privacy header."
+              />
+              <TrunkIdentityFields
+                v-if="supportsIdentityPolicy"
+                v-model="editIdentity"
+                :disabled="isReadOnly('identity_policy')"
               />
               <FormField id="edit-inprefix" v-model="editInprefix" label="In prefix" type="text" />
               <FormField id="edit-match" v-model="editMatch" label="Match" type="text" />
