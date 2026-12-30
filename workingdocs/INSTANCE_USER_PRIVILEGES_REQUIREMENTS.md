@@ -102,6 +102,8 @@ Tenant FQDNs are public in DNS, but in an SBC-fronted fleet they typically point
 
 ### Settled direction (2026-07-23) — compiled home index, not Gatekeeper in the customer path
 
+**Superseded 2026-12-30** for fleet tenant login: public catalog is not publishable. Lock: **`pbx3/workingdocs/SPA_RECEPTION_LOGIN_REQUIREMENTS.md`**. Tenant admin types **fleet + tenant URL**; Gatekeeper **point lookup** returns that tenant’s home only. The 2026-07-23 text below is the v0 lab path (browser `GET` of public catalog objects).
+
 Do **not** make customer login depend on `control.pbx3.com`. Mirror the instance picker: browser `GET`s catalog objects; Gatekeeper/registrar only **writes**.
 
 **Authoritative:** `tenants/{shortuid}/meta.json` (`instance_id`, `cname`/`fqdn`).  
@@ -128,6 +130,8 @@ SPA: normalize input (`abc789` or `abc789.example.com`) → match row → join `
 **SPA polymorphism:** one codebase; behaviour from **default** build-time `VITE_*`, **runtime catalog override**, **session mode** (tenant vs fleet), and **data** (catalog + whoami).
 
 **Customer journey (example):** open builder SPA → “Sign in to tenant” → enter tenant shortuid (or FQDN) + email + password → GET tenant-home + instance-index → `POST {api_base_url}/auth/login` → whoami must include that shortuid in `allowed_clusters` (else reject) → lock tenant context to that UID. MSP path keeps **Manage instance** / instance picker. Fleet/Gatekeeper remains ops, not the PBX front door.
+
+**Next journey (locked 2026-12-30):** **`SPA_RECEPTION_LOGIN_REQUIREMENTS.md`** — one reception screen; tenant admin also types **fleet**; no pre-login roster.
 
 **Still open / implement status (2026-07-23 thin slice):** Schema `tenant-home.v0.json`; Gatekeeper rebuild on register/move + `POST /api/v1/catalog/tenant-home/rebuild`; Mac `rebuild-tenant-home.sh`; SPA three-door chooser + tenant resolve. **Lab:** publish rollup once (`rebuild-tenant-home.sh` or Gatekeeper rebuild) so `/dev-catalog/catalog/tenant-home.json` (or S3) exists. Cache-Control / Phase D private catalog later.
 
