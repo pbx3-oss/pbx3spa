@@ -11,6 +11,13 @@ import DeleteConfirmModal from '@/components/DeleteConfirmModal.vue'
 import ListLoadingState from '@/components/ListLoadingState.vue'
 import { exportListToCsv } from '@/utils/exportCsv'
 import { notifyConfigSaved } from '@/utils/commitStatus'
+import {
+  describeCosDestinations,
+  findCosTenant,
+  hasInternational,
+  internationalSummary,
+  withoutInternational
+} from '@/utils/cosInternational'
 
 const { filterText } = useStickyFilter('cosrules')
 const toast = useToastStore()
@@ -40,6 +47,14 @@ function tenantPkeyDisplay(item) {
   return clusterToTenantPkey.value.get(String(cl)) ?? cl
 }
 
+function ruleTenant(item) {
+  return findCosTenant(tenants.value, item.cluster)
+}
+
+function destinationsDisplay(item) {
+  return describeCosDestinations(item.dialplan, ruleTenant(item))
+}
+
 const filteredCosrules = computed(() => {
   const list = cosrules.value
   const q = (filterText.value || '').trim().toLowerCase()
@@ -50,7 +65,7 @@ const filteredCosrules = computed(() => {
     const cluster = (item.cluster ?? '').toString().toLowerCase()
     const tenant = (map.get(String(item.cluster)) ?? item.cluster ?? '').toString().toLowerCase()
     const cname = (item.cname ?? '').toString().toLowerCase()
-    const dialplan = (item.dialplan ?? '').toString().toLowerCase()
+    const dialplan = `${item.dialplan ?? ''} ${destinationsDisplay(item)}`.toLowerCase()
     const description = (item.description ?? '').toString().toLowerCase()
     return (
       pkey.includes(q) ||
@@ -65,6 +80,8 @@ const filteredCosrules = computed(() => {
 
 function sortValue(item, key) {
   if (key === 'cluster') return tenantPkeyDisplay(item)
+  if (key === 'dialplan')
+    return hasInternational(item.dialplan) ? destinationsDisplay(item) : String(item.dialplan ?? '')
   const v = item[key]
   if (v == null || v === '') return ''
   return String(v)
@@ -104,6 +121,11 @@ const cosruleExportColumns = computed(() => [
   { key: 'cluster', label: 'Tenant', getValue: (c) => tenantPkeyDisplay(c) },
   { key: 'active', label: 'Active' },
   { key: 'dialplan', label: 'Prefixes' },
+  {
+    key: 'blocked_destinations',
+    label: 'Blocked destinations',
+    getValue: (c) => destinationsDisplay(c)
+  },
   { key: 'orideopen', label: 'Tenant-wide Standard' },
   { key: 'orideclosed', label: 'Tenant-wide After-hours' },
   { key: 'description', label: 'Description' }
@@ -136,10 +158,7 @@ async function loadCosrules() {
   loading.value = true
   error.value = ''
   try {
-    const [cosRes, tRes] = await Promise.all([
-      getApiClient().get('cosrules'),
-      loadTenantOptions()
-    ])
+    const [cosRes, tRes] = await Promise.all([getApiClient().get('cosrules'), loadTenantOptions()])
     cosrules.value = normalizeList(cosRes, 'cosrules') || normalizeList(cosRes)
     tenants.value = normalizeList(tRes, 'tenants')
   } catch (err) {
@@ -185,6 +204,13 @@ onMounted(loadCosrules)
         Deny packs of +E.164 prefixes. Assign packs to phones via
         <router-link :to="{ name: 'cosprofiles' }">CoS profiles</router-link>. Use
         <strong>Tenant-wide</strong> to force a rule onto every profile.
+      </p>
+      <p class="lede">
+        A rule can block specific number prefixes or all international calls.
+        <strong>Block international calls</strong> blocks every external number outside the tenant's
+        country dialing code. For example, a United Kingdom tenant blocks numbers outside +44, and a
+        United States tenant blocks numbers outside +1. The United States, Canada, and other
+        countries and territories share +1.
       </p>
       <p class="toolbar">
         <router-link :to="{ name: 'cosrule-create' }" class="add-btn">Create</router-link>
@@ -270,7 +296,7 @@ onMounted(loadCosrules)
               :class="sortClass('dialplan')"
               @click="setSort('dialplan')"
             >
-              Prefixes
+              Blocked destinations
             </th>
             <th
               class="th-sortable th-floor"
@@ -343,8 +369,20 @@ onMounted(loadCosrules)
             <td>{{ c.pkey }}</td>
             <td>{{ tenantPkeyDisplay(c) }}</td>
             <ListActiveChip :active="c.active" />
-            <td class="td-dialplan" :title="(c.dialplan ?? '').toString()">
-              {{ c.dialplan != null && String(c.dialplan).trim() !== '' ? c.dialplan : '—' }}
+            <td
+              class="td-dialplan"
+              :class="{ 'td-dialplan--international': hasInternational(c.dialplan) }"
+              :title="destinationsDisplay(c)"
+            >
+              <template v-if="hasInternational(c.dialplan)">
+                <div>{{ internationalSummary(ruleTenant(c)) }}</div>
+                <div v-if="withoutInternational(c.dialplan)" class="td-additional-prefixes">
+                  Also blocks: {{ withoutInternational(c.dialplan) }}
+                </div>
+              </template>
+              <template v-else>
+                {{ c.dialplan != null && String(c.dialplan).trim() !== '' ? c.dialplan : '—' }}
+              </template>
             </td>
             <td>{{ c.orideopen ?? '—' }}</td>
             <td>{{ c.orideclosed ?? '—' }}</td>
@@ -631,5 +669,13 @@ onMounted(loadCosrules)
   text-overflow: ellipsis;
   white-space: nowrap;
   vertical-align: top;
+}
+.td-dialplan--international {
+  min-width: 12rem;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.td-additional-prefixes {
+  margin-top: 0.25rem;
 }
 </style>

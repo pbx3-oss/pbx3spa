@@ -1,6 +1,6 @@
 /**
  * Pure helpers for fleet-first tenant provision request shaping (SPA).
- * Gatekeeper does authoritative validation; this mirrors digit-string rules for UX.
+ * Gatekeeper does authoritative validation; this mirrors CLID/local-area rules for UX.
  */
 
 /**
@@ -19,7 +19,7 @@ export function buildProvisionBody(form) {
   const clid = String(form?.clusterclid || '').trim()
   const local = String(form?.localarea || '').trim()
   if (clid !== '') {
-    if (!/^\d*$/.test(clid)) return { ok: false, error: 'Cluster CLID must be digits only' }
+    if (!/^\+?\d*$/.test(clid)) return { ok: false, error: 'Cluster CLID must be +E.164 or digits only' }
     body.clusterclid = clid
   }
   if (local !== '') {

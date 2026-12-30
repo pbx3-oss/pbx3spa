@@ -7,6 +7,8 @@ import {
   getFleetCatalog,
   refreshFleetSession,
   registerFleetTenantDomain,
+  fleetTenantCountryApi,
+  syncFleetTenantCountry,
   provisionFleetTenant,
   createTenantDelete
 } from '@/api/fleetGatekeeper'
@@ -19,6 +21,7 @@ import {
 import { validateTenantPkey } from '@/utils/validation'
 import { buildProvisionBody } from '@/utils/fleetTenantProvision'
 import FormSelect from '@/components/forms/FormSelect.vue'
+import TenantCountryPanel from '@/components/TenantCountryPanel.vue'
 
 const router = useRouter()
 const tenants = ref([])
@@ -249,6 +252,40 @@ async function doDelete(t) {
   }
 }
 
+const countryTenant = ref(null)
+const countryMessage = ref('')
+const countrySyncBusy = ref(false)
+const countryApi = computed(() =>
+  countryTenant.value ? fleetTenantCountryApi(countryTenant.value.shortuid) : null
+)
+
+function openCountry(t) {
+  closeRowMenu()
+  countryMessage.value = ''
+  countryTenant.value = t
+}
+
+async function synchronizeCountry() {
+  if (!countryTenant.value) return
+  countrySyncBusy.value = true
+  countryMessage.value = ''
+  try {
+    const result = await syncFleetTenantCountry(countryTenant.value.shortuid)
+    countryMessage.value = result.skipped
+      ? result.reason
+      : `Country ${result.serving_country} synchronized with the fleet catalog and SBC.`
+  } catch (e) {
+    countryMessage.value = e?.message || 'Country synchronization failed'
+  } finally {
+    countrySyncBusy.value = false
+  }
+}
+
+function countrySaved() {
+  countryMessage.value =
+    'Country synchronized with the fleet catalog and SBC. Commit the configuration on the home instance.'
+}
+
 const openMenuId = ref('')
 
 function toggleMenu(id) {
@@ -370,9 +407,9 @@ onUnmounted(() => {
         <input
           v-model="createForm.clusterclid"
           type="text"
-          inputmode="numeric"
+          inputmode="tel"
           autocomplete="off"
-          placeholder="digits"
+          placeholder="+E.164 or national digits"
         />
       </label>
       <label>
@@ -395,6 +432,31 @@ onUnmounted(() => {
         </button>
       </div>
     </form>
+
+    <section v-if="countryTenant" class="fleet-country">
+      <div class="fleet-country-head">
+        <h2>{{ countryTenant.name }}</h2>
+        <div>
+          <button
+            type="button"
+            class="secondary"
+            :disabled="countrySyncBusy"
+            @click="synchronizeCountry"
+          >
+            Synchronize country
+          </button>
+          <button type="button" class="secondary" @click="countryTenant = null">Close</button>
+        </div>
+      </div>
+      <p v-if="countryMessage" role="status">{{ countryMessage }}</p>
+      <TenantCountryPanel
+        :key="countryTenant.shortuid"
+        :tenant="countryTenant.shortuid"
+        fleet
+        :fleet-api="countryApi"
+        @saved="countrySaved"
+      />
+    </section>
 
     <table v-if="!loading && !error && tenants.length" class="data-table">
       <thead>
@@ -450,6 +512,15 @@ onUnmounted(() => {
                   Repair SBC domain
                 </button>
                 <button
+                  v-if="canCreate && canEdge"
+                  type="button"
+                  role="menuitem"
+                  class="row-menu-item"
+                  @click="openCountry(t)"
+                >
+                  Serving country
+                </button>
+                <button
                   v-if="canMove"
                   type="button"
                   role="menuitem"
@@ -487,6 +558,18 @@ onUnmounted(() => {
 </template>
 
 <style scoped>
+.fleet-country {
+  margin-top: 1rem;
+}
+.fleet-country-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+}
+.fleet-country-head h2 {
+  margin: 0;
+}
 .fleet-tenants-view {
   max-width: 64rem;
   padding-bottom: 6rem;

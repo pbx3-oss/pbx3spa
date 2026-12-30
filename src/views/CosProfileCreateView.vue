@@ -7,6 +7,7 @@ import { useToastStore } from '@/stores/toast'
 import { useFormValidation, validateAll, focusFirstError } from '@/composables/useFormValidation'
 import { validateTenant } from '@/utils/validation'
 import { loadTenantOptions } from '@/utils/loadTenantOptions'
+import { describeCosDestinations, findCosTenant, hasInternational } from '@/utils/cosInternational'
 import { normalizeList } from '@/utils/listResponse'
 import { fieldErrors, firstErrorMessage } from '@/utils/formErrors'
 import FormField from '@/components/forms/FormField.vue'
@@ -61,8 +62,13 @@ function tenantAliases(tenantPkey) {
 }
 
 function ruleLabel(rule) {
-  const name = rule?.cname != null && String(rule.cname).trim() !== '' ? String(rule.cname).trim() : ''
-  return name || String(rule?.pkey ?? '')
+  const name =
+    rule?.cname != null && String(rule.cname).trim() !== '' ? String(rule.cname).trim() : ''
+  const label = name || String(rule?.pkey ?? '')
+  if (hasInternational(rule?.dialplan)) {
+    return `${label} — ${describeCosDestinations(rule.dialplan, findCosTenant(tenants.value, cluster.value))}`
+  }
+  return label
 }
 
 async function loadTenants() {

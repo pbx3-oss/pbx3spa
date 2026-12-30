@@ -9,6 +9,7 @@ import { validateTenant, validateCosPkey } from '@/utils/validation'
 import { loadTenantOptions } from '@/utils/loadTenantOptions'
 import { fieldErrors, firstErrorMessage } from '@/utils/formErrors'
 import FormField from '@/components/forms/FormField.vue'
+import CosDestinationsField from '@/components/CosDestinationsField.vue'
 import FormSelect from '@/components/forms/FormSelect.vue'
 import FormToggle from '@/components/forms/FormToggle.vue'
 import PanelBackLink from '@/components/PanelBackLink.vue'
@@ -120,7 +121,7 @@ async function onSubmit(e) {
     { ...clusterValidation, fieldId: 'cluster' }
   ]
   if (!dialplan.value || !String(dialplan.value).trim()) {
-    error.value = 'Prefixes are required'
+    error.value = 'Select Block all international calls or enter at least one blocked prefix'
     return
   }
   if (!validateAll(validations)) {
@@ -240,23 +241,13 @@ async function onSubmit(e) {
           :loading="tenantsLoading"
           @blur="clusterValidation.onBlur"
         />
-        <FormToggle
-          id="active"
-          v-model="active"
-          label="Active"
-          yes-value="YES"
-          no-value="NO"
-        />
-        <FormField
+        <FormToggle id="active" v-model="active" label="Active" yes-value="YES" no-value="NO" />
+        <CosDestinationsField
           id="dialplan"
           v-model="dialplan"
-          label="Prefixes"
-          help-pkey="cosdialplan"
-          multiline
-          datablock
-          :rows="10"
-          placeholder="Space-separated +E.164 prefixes (e.g. +4470 +1264 INTL)"
-          :required="true"
+          :tenants="tenants"
+          :cluster="cluster"
+          :rows="5"
         />
         <p class="floor-heading">Tenant-wide</p>
         <p class="floor-lede">

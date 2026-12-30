@@ -33,6 +33,10 @@ import FormReadonly from '@/components/forms/FormReadonly.vue'
 import PanelBackLink from '@/components/PanelBackLink.vue'
 import { useFleetPosture } from '@/composables/useFleetPosture'
 import { useUnsavedForm } from '@/composables/useUnsavedForm'
+import { loadServingCountry, countryLabel } from '@/utils/servingCountry'
+import CountryCallWarnings from '@/components/CountryCallWarnings.vue'
+import TenantEmergencyField from '@/components/TenantEmergencyField.vue'
+import { emergencyNumbersError } from '@/utils/emergencyNumbers'
 
 const router = useRouter()
 const toast = useToastStore()
@@ -56,6 +60,20 @@ const pkeyInput = ref(null)
 const globalsDomain = ref('')
 const globalsFetchDone = ref(false)
 const fleetBlocked = ref(false)
+const servingCountry = ref(null)
+const countryReady = ref(false)
+const countryBlocked = computed(() => !countryReady.value || servingCountry.value?.state === 'pending')
+
+function applyCountryDefaults() {
+  const c = servingCountry.value?.config
+  if (servingCountry.value?.state === 'selected' && c) {
+    formAdvanced.countrycode = String(c.dial_code)
+    formAdvanced.emergency = c.emergency
+  } else if (countryBlocked.value) {
+    formAdvanced.countrycode = ''
+    formAdvanced.emergency = ''
+  }
+}
 
 const autoDomainFqdnPattern = computed(() => {
   const d = globalsDomain.value
@@ -83,6 +101,7 @@ function resetForm() {
   maxout.value = String(CLUSTER_CREATE_DEFAULTS.maxout ?? '30')
   active.value = 'YES'
   Object.assign(formAdvanced, buildInitialFormAdvanced())
+  applyCountryDefaults()
   Object.assign(formTimers, buildInitialFormTimers())
   Object.assign(formCallRecording, buildInitialFormCallRecording())
   Object.assign(formCallControl, buildInitialFormCallControl())
@@ -94,6 +113,20 @@ function resetForm() {
 async function onSubmit(e) {
   e.preventDefault()
   error.value = ''
+  if (countryBlocked.value) {
+    error.value = servingCountry.value?.state === 'pending'
+      ? 'Choose the instance serving country in Instance Globals before creating a tenant.'
+      : 'The instance serving country could not be loaded. Reload the page and try again.'
+    return
+  }
+
+  if (servingCountry.value?.state === 'selected') {
+    const emergencyError = emergencyNumbersError(formAdvanced.emergency)
+    if (emergencyError) {
+      error.value = emergencyError
+      return
+    }
+  }
 
   const validations = [
     { ...pkeyValidation, fieldId: 'pkey' },
@@ -113,7 +146,7 @@ async function onSubmit(e) {
     const body = {
       pkey: pkey.value.trim(),
       description: description.value.trim(),
-      // API: nullable|string|regex digits — do not parseNum (edit path sends string)
+      // API: nullable|string|regex optional + then digits — do not parseNum (edit path sends string)
       ...(clusterclid.value.trim() !== '' && {
         clusterclid: clusterclid.value.trim()
       }),
@@ -127,6 +160,9 @@ async function onSubmit(e) {
       ...buildAdvancedPayload(formAdvanced),
       ...buildCallRecordingPayload(formCallRecording),
       ...buildCallControlPayload(formCallControl)
+    }
+    if (servingCountry.value?.state === 'selected') {
+      body.serving_country = servingCountry.value.country
     }
     const cleaned = Object.fromEntries(
       Object.entries(body).filter(([, v]) => v !== undefined && v !== '')
@@ -183,6 +219,13 @@ onMounted(async () => {
 
   await ensureFetched()
   try {
+    servingCountry.value = await loadServingCountry()
+    countryReady.value = true
+  } catch {
+    error.value = 'The instance serving country could not be loaded. Reload the page and try again.'
+  }
+  applyCountryDefaults()
+  try {
     const g = await getApiClient().get('sysglobals')
     auth.setGlobalsFqdnFromSysglobal(g)
     const raw = g?.domain
@@ -219,9 +262,17 @@ onMounted(async () => {
     <p v-if="fleetBlocked" class="error" role="alert">{{ error }}</p>
     <form v-else class="form create-form" autocomplete="off" @submit="onSubmit" @keydown="onKeydown">
       <p v-if="error" id="tenant-create-error" class="error" role="alert">{{ error }}</p>
+      <p v-if="servingCountry?.state === 'pending'" class="error" role="alert">
+        Choose the serving country in
+        <router-link :to="{ name: 'sysglobals' }">Instance Globals</router-link>
+        before creating a tenant.
+      </p>
+      <p v-else-if="servingCountry?.state === 'selected'">
+        Serving country: <strong>{{ countryLabel(servingCountry.config) }}</strong>
+      </p>
 
       <div class="actions actions-top">
-        <button type="submit" :disabled="loading">
+        <button type="submit" :disabled="loading || countryBlocked">
           {{ loading ? 'Creating…' : 'Create' }}
         </button>
         <button type="button" class="secondary" @click="goBack">Cancel</button>
@@ -263,9 +314,9 @@ onMounted(async () => {
           v-model="clusterclid"
           label="CLID"
           type="text"
-          inputmode="numeric"
-          pattern="[0-9]*"
-          placeholder="digits (leading zeros OK)"
+          inputmode="tel"
+          pattern="\+?[0-9]*"
+          placeholder="+E.164 or national digits"
         />
         <FormField
           id="localarea"
@@ -282,6 +333,17 @@ onMounted(async () => {
           label="Local dialplan"
           type="text"
           placeholder="e.g. _X."
+        />
+        <TenantEmergencyField
+          v-if="servingCountry?.state === 'selected'"
+          id="create-identity-emergency"
+          v-model="formAdvanced.emergency"
+          :country="servingCountry.config"
+        />
+        <CountryCallWarnings
+          kind="tenant"
+          :enabled="servingCountry?.state === 'selected'"
+          :params="{ clusterclid, localarea, localdplan, emergency: formAdvanced.emergency }"
         />
         <FormSelect
           id="ext_len"
@@ -395,7 +457,12 @@ onMounted(async () => {
 
       <h2 class="detail-heading">Advanced</h2>
       <div class="form-fields">
-        <template v-for="f in ADVANCED_FIELDS" :key="f.key">
+        <template
+          v-for="f in ADVANCED_FIELDS.filter(
+            (f) => !(servingCountry?.state === 'selected' && f.key === 'emergency')
+          )"
+          :key="f.key"
+        >
           <FormToggle
             v-if="f.type === 'boolean'"
             :id="`adv-${f.key}`"
@@ -560,7 +627,7 @@ onMounted(async () => {
       </div>
 
       <div class="actions">
-        <button type="submit" :disabled="loading">
+        <button type="submit" :disabled="loading || countryBlocked">
           {{ loading ? 'Creating…' : 'Create' }}
         </button>
         <button type="button" class="secondary" @click="goBack">Cancel</button>

@@ -204,7 +204,7 @@ export function validateAgentName(value) {
  * @param {string} value
  * @param {number} [extLen] unused (kept for call-site compat)
  */
-export function validateDialplan(value, extLen) {
+export function validateDialplan(value, extLen, emergencyNumbers = []) {
   if (!value || !value.trim()) {
     return 'Dialplan is required (e.g. _0XXX. _00XX.)'
   }
@@ -212,6 +212,7 @@ export function validateDialplan(value, extLen) {
   const floor = 3
   const tokens = value.trim().split(/\s+/).filter(Boolean)
   for (const token of tokens) {
+    if (/^[0-9]{2}$/.test(token) && emergencyNumbers.includes(token)) continue
     const min = minDialplanMatchLength(token)
     if (min == null) continue
     if (min < floor) {

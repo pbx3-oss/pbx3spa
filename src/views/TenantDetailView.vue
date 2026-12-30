@@ -37,6 +37,11 @@ import { useSessionContext } from '@/composables/useSessionContext'
 import { useAuthStore } from '@/stores/auth'
 import { useFleetPosture } from '@/composables/useFleetPosture'
 import { useUnsavedForm } from '@/composables/useUnsavedForm'
+import { countryLabel } from '@/utils/servingCountry'
+import CountryCallWarnings from '@/components/CountryCallWarnings.vue'
+import TenantEmergencyField from '@/components/TenantEmergencyField.vue'
+import TenantCountryPanel from '@/components/TenantCountryPanel.vue'
+import { emergencyNumbersError } from '@/utils/emergencyNumbers'
 
 const route = useRoute()
 const router = useRouter()
@@ -50,6 +55,13 @@ function isReadOnly(field) {
   return getSchema('tenants')?.read_only?.includes(field) ?? false
 }
 const tenant = ref(null)
+const tenantCountry = computed(() => {
+  try {
+    return tenant.value?.serving_country_config ? JSON.parse(tenant.value.serving_country_config) : null
+  } catch {
+    return null
+  }
+})
 const loading = ref(true)
 const error = ref('')
 const editDescription = ref('')
@@ -58,6 +70,16 @@ const editLocalarea = ref('')
 const editLocaldplan = ref('')
 const editExtLen = ref('3')
 const editParkOverlay = ref('')
+const editAllowedNumbers = ref('')
+const savedAllowedNumbers = computed(() =>
+  String(tenant.value?.allowed_numbers ?? '')
+    .split(/\s+/)
+    .filter(Boolean)
+    .join('\n')
+)
+const allowedNumbersCount = computed(
+  () => editAllowedNumbers.value.split(/[\r\n,;]+/).filter((n) => n.trim() !== '').length
+)
 const editMaxin = ref('')
 const editMaxout = ref('')
 const editActive = ref('YES')
@@ -129,6 +151,7 @@ function syncEditFromTenant() {
   editDescription.value = t.description ?? ''
   editActive.value = String(t.active ?? 'YES').toUpperCase() === 'NO' ? 'NO' : 'YES'
   editParkOverlay.value = t.park_overlay ?? ''
+  editAllowedNumbers.value = savedAllowedNumbers.value
   editClusterclid.value = t.clusterclid != null && t.clusterclid !== '' ? String(t.clusterclid) : ''
   editLocalarea.value = t.localarea != null && t.localarea !== '' ? String(t.localarea) : ''
   editLocaldplan.value = t.localdplan != null && t.localdplan !== '' ? String(t.localdplan) : ''
@@ -304,6 +327,16 @@ function cancelEdit() {
 async function saveEdit(e) {
   e.preventDefault()
   saveError.value = ''
+  const emergency = String(formAdvanced.emergency ?? '').trim()
+  const emergencyChanged =
+    !!tenant.value?.serving_country && emergency !== String(tenant.value?.emergency ?? '').trim()
+  if (emergencyChanged) {
+    const message = emergencyNumbersError(emergency)
+    if (message) {
+      saveError.value = message
+      return
+    }
+  }
   saving.value = true
   try {
     await getApiClient().put(`tenants/${encodeURIComponent(pkey.value)}`, {
@@ -323,7 +356,14 @@ async function saveEdit(e) {
       ...buildTimersPayload(formTimers),
       ...buildAdvancedPayload(formAdvanced),
       ...buildCallRecordingPayload(formCallRecording),
-      ...buildCallControlPayload(formCallControl)
+      ...buildCallControlPayload(formCallControl),
+      ...(emergencyChanged ? { emergency } : {}),
+      ...(auth.isAdmin &&
+      tenant.value?.serving_country &&
+      Object.prototype.hasOwnProperty.call(tenant.value, 'allowed_numbers') &&
+      editAllowedNumbers.value !== savedAllowedNumbers.value
+        ? { allowed_numbers: editAllowedNumbers.value }
+        : {})
     })
     await fetchTenant()
     notifyConfigSaved(toast, `Tenant ${pkey.value} saved`)
@@ -412,6 +452,13 @@ async function confirmAndDelete() {
           <h2 class="detail-heading">Identity</h2>
           <div class="form-fields">
             <FormReadonly
+              v-if="tenantCountry"
+              id="edit-serving-country"
+              label="Serving country"
+              :value="countryLabel(tenantCountry)"
+              hide-help
+            />
+            <FormReadonly
               v-if="isReadOnly('shortuid')"
               id="edit-identity-shortuid"
               label="UID"
@@ -481,9 +528,9 @@ async function confirmAndDelete() {
               v-model="editClusterclid"
               label="CLID"
               type="text"
-              inputmode="numeric"
-              pattern="[0-9]*"
-              placeholder="digits (leading zeros OK)"
+              inputmode="tel"
+              pattern="\+?[0-9]*"
+              placeholder="+E.164 or national digits"
             />
             <FormField
               id="edit-identity-localarea"
@@ -501,6 +548,23 @@ async function confirmAndDelete() {
               type="text"
               placeholder="e.g. _X."
             />
+            <TenantEmergencyField
+              v-if="tenant?.serving_country"
+              id="edit-identity-emergency"
+              v-model="formAdvanced.emergency"
+              :country="tenantCountry"
+            />
+            <CountryCallWarnings
+              kind="tenant"
+              :enabled="!!tenant?.serving_country && auth.isAdmin"
+              :params="{
+                tenant: tenant?.shortuid,
+                clusterclid: editClusterclid,
+                localarea: editLocalarea,
+                localdplan: editLocaldplan,
+                emergency: formAdvanced.emergency
+              }"
+            />
             <FormSelect
               id="edit-identity-ext-len"
               v-model="editExtLen"
@@ -509,6 +573,39 @@ async function confirmAndDelete() {
               help-pkey="ext_len"
             />
           </div>
+
+          <template
+            v-if="
+              tenant?.serving_country &&
+              Object.prototype.hasOwnProperty.call(tenant, 'allowed_numbers')
+            "
+          >
+            <h2 class="detail-heading">Allowed numbers</h2>
+            <div class="form-fields">
+              <div class="tenant-allowed-numbers">
+                <FormField
+                  id="edit-allowed-numbers"
+                  v-model="editAllowedNumbers"
+                  label="Allowed numbers"
+                  :multiline="true"
+                  :rows="6"
+                  :disabled="!auth.isAdmin"
+                  placeholder="+18765550100"
+                  hide-help
+                />
+                <p id="allowed-numbers-help">
+                  Enter one complete phone number per line, preferably starting with + and the
+                  country code. Everyone in this tenant can call these exact numbers, even when
+                  Class of Service blocks their country or range. These numbers are also excluded
+                  from fraud detection. All other numbers follow the existing rules.
+                  <template v-if="allowedNumbersCount">
+                    {{ allowedNumbersCount }}
+                    {{ allowedNumbersCount === 1 ? 'number' : 'numbers' }} entered.
+                  </template>
+                </p>
+              </div>
+            </div>
+          </template>
 
           <h2 class="detail-heading">Parking</h2>
           <div class="form-fields">
@@ -688,7 +785,10 @@ async function confirmAndDelete() {
 
           <h2 class="detail-heading">Advanced</h2>
           <div class="form-fields advanced-fields">
-            <template v-for="f in ADVANCED_FIELDS" :key="f.key">
+            <template
+              v-for="f in ADVANCED_FIELDS.filter((f) => !(tenant?.serving_country && f.key === 'emergency'))"
+              :key="f.key"
+            >
               <FormToggle
                 v-if="f.type === 'boolean'"
                 :id="`edit-adv-${f.key}`"
@@ -866,6 +966,12 @@ async function confirmAndDelete() {
             </button>
           </div>
         </form>
+
+        <TenantCountryPanel
+          :tenant="String(tenant.shortuid || tenant.pkey)"
+          :fleet="fleetLocked"
+          @saved="fetchTenant"
+        />
       </div>
     </template>
 
@@ -886,6 +992,14 @@ async function confirmAndDelete() {
 </template>
 
 <style scoped>
+.tenant-allowed-numbers {
+  grid-column: 1 / -1;
+}
+.tenant-allowed-numbers p {
+  margin: 0.35rem 0 0;
+  color: #475569;
+  font-size: 0.875rem;
+}
 .detail-view {
   max-width: 52rem;
 }

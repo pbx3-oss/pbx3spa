@@ -33,6 +33,7 @@ const commitDirty = ref(false)
 const actionBusy = ref(false)
 const showUnsavedWarn = ref(false)
 const showCommitConfirm = ref(false)
+const cosWarnings = ref([])
 
 const hideWhenClean = computed(() => {
   const path = route.path.replace(/\/$/, '') || '/'
@@ -47,9 +48,15 @@ async function fetchCommitStatus() {
   try {
     const response = await getApiClient().get('syscommands/commitstatus')
     commitDirty.value = response?.dirty === true
+    cosWarnings.value = Array.isArray(response?.cos_warnings) ? response.cos_warnings : []
   } catch {
     commitDirty.value = false
   }
+}
+
+async function showApplyConfirm() {
+  await fetchCommitStatus()
+  showCommitConfirm.value = true
 }
 
 function openCommitConfirm() {
@@ -57,7 +64,7 @@ function openCommitConfirm() {
     showUnsavedWarn.value = true
     return
   }
-  showCommitConfirm.value = true
+  showApplyConfirm()
 }
 
 function cancelUnsavedWarn() {
@@ -66,7 +73,7 @@ function cancelUnsavedWarn() {
 
 function proceedWithoutSaving() {
   showUnsavedWarn.value = false
-  showCommitConfirm.value = true
+  showApplyConfirm()
 }
 
 function cancelCommitConfirm() {
@@ -140,7 +147,14 @@ defineExpose({ refreshCommitStatus: fetchCommitStatus })
     variant="primary"
     @confirm="runCommit"
     @cancel="cancelCommitConfirm"
-  />
+  >
+    <template v-if="cosWarnings.length" #body>
+      <p>Apply configuration (run Asterisk file generator)?</p>
+      <ul class="cos-commit-warnings" role="status">
+        <li v-for="warning in cosWarnings" :key="warning">{{ warning }}</li>
+      </ul>
+    </template>
+  </ConfirmModal>
 </template>
 
 <style scoped>
@@ -170,5 +184,15 @@ defineExpose({ refreshCommitStatus: fetchCommitStatus })
 .commit-btn:focus-visible {
   outline: 2px solid #fbbf24;
   outline-offset: 2px;
+}
+.cos-commit-warnings {
+  margin: 0.75rem 0 0;
+  padding: 0.65rem 0.75rem 0.65rem 1.75rem;
+  border: 1px solid #fcd34d;
+  border-radius: 0.375rem;
+  background: #fffbeb;
+  color: #78350f;
+  max-height: 40vh;
+  overflow-y: auto;
 }
 </style>

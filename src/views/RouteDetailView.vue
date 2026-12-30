@@ -8,6 +8,7 @@ import { normalizeList } from '@/utils/listResponse'
 import { loadTenantOptions } from '@/utils/loadTenantOptions'
 import { firstErrorMessage } from '@/utils/formErrors'
 import { validateRoutePkey } from '@/utils/validation'
+import RouteEmergencyInfo from '@/components/RouteEmergencyInfo.vue'
 import FormField from '@/components/forms/FormField.vue'
 import FormSelect from '@/components/forms/FormSelect.vue'
 import FormSegmentedPill from '@/components/forms/FormSegmentedPill.vue'
@@ -72,6 +73,15 @@ const deleting = ref(false)
 const confirmDeleteOpen = ref(false)
 
 const shortuid = computed(() => route.params.shortuid)
+const selectedTenant = computed(
+  () =>
+    tenants.value.find(
+      (t) =>
+        String(t.pkey) === String(editCluster.value) ||
+        String(t.shortuid) === String(editCluster.value) ||
+        String(t.id) === String(editCluster.value)
+    ) || null
+)
 
 const clusterToTenantPkey = computed(() => {
   const map = new Map()
@@ -394,6 +404,7 @@ const panelTitleTenantSuffix = computed(() => {
               placeholder="_XXXXXX"
               :required="true"
             />
+            <RouteEmergencyInfo :tenant="selectedTenant" />
           </div>
 
           <h2 v-if="!hideRoutePaths()" class="detail-heading">Paths (trunks)</h2>

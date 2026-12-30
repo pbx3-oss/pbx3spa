@@ -7,18 +7,30 @@ import { useFleetPosture } from '@/composables/useFleetPosture'
 import { useToastStore } from '@/stores/toast'
 import { firstErrorMessage } from '@/utils/formErrors'
 import FormField from '@/components/forms/FormField.vue'
+import CosTrunkWarning from '@/components/CosTrunkWarning.vue'
 import FormSelect from '@/components/forms/FormSelect.vue'
 import FormToggle from '@/components/forms/FormToggle.vue'
+import TrunkIdentityFields from '@/components/TrunkIdentityFields.vue'
+import { formatIdentityPolicy, parseIdentityPolicy } from '@/utils/identityPolicy'
 import FormReadonly from '@/components/forms/FormReadonly.vue'
 import DeleteConfirmModal from '@/components/DeleteConfirmModal.vue'
 import PanelBackLink from '@/components/PanelBackLink.vue'
 import DetailActiveStatusBar from '@/components/DetailActiveStatusBar.vue'
 import { useAuthStore } from '@/stores/auth'
 import { useUnsavedForm } from '@/composables/useUnsavedForm'
+import { loadServingCountry, countryLabel } from '@/utils/servingCountry'
+import CountryCallWarnings from '@/components/CountryCallWarnings.vue'
 import { notifyConfigSaved } from '@/utils/commitStatus'
 
 /** Phase-1 UK habit → +E.164 (EGRESS_PLUS_E164_WIRE). Never leave fleet Egress empty. */
 const UK_EGRESS_TRANSFORM = '00:+ 0:+44'
+const servingCountry = ref(null)
+const countryConfig = computed(() => servingCountry.value?.config ?? null)
+const egressDefaultTransform = computed(() => {
+  if (countryConfig.value) return countryConfig.value.transform
+  if (!servingCountry.value || servingCountry.value.state === 'legacy') return UK_EGRESS_TRANSFORM
+  return ''
+})
 
 const route = useRoute()
 const router = useRouter()
@@ -85,6 +97,30 @@ function normalizeYesNo(val) {
 
 const editTransform = ref('')
 const editInboundTransform = ref('')
+const editSendPai = ref('NO')
+const initialSendPai = ref('NO')
+const editIdentity = ref(parseIdentityPolicy(''))
+const initialIdentityPolicy = ref('')
+const supportsIdentityPolicy = computed(() =>
+  trunk.value != null &&
+  Object.prototype.hasOwnProperty.call(trunk.value, 'identity_policy') &&
+  editTechnology.value === 'SIP' &&
+  !isManufacturedFleetEgress.value
+)
+const supportsSendPai = computed(() =>
+  trunk.value != null &&
+  Object.prototype.hasOwnProperty.call(trunk.value, 'send_pai') &&
+  editTechnology.value === 'SIP' &&
+  !isManufacturedFleetEgress.value
+)
+function trunkSendPai(t) {
+  if (t?.send_pai === 'YES' || t?.send_pai === 'NO') return t.send_pai
+  const overlay = String(t?.pjsip_overlay ?? '')
+  return /^\s*send_pai\s*=\s*(yes|true|1|on)\s*$/im.test(overlay) ? 'YES' : 'NO'
+}
+const editCosMap = ref('')
+const savedCosWarnings = ref([])
+const supportsCosMap = computed(() => trunk.value != null && Object.prototype.hasOwnProperty.call(trunk.value, 'cos_map'))
 const editPjsipOverlay = ref('')
 const saveError = ref('')
 const saving = ref(false)
@@ -101,6 +137,11 @@ async function fetchTrunk() {
   error.value = ''
   try {
     trunk.value = await getApiClient().get(`trunks/${encodeURIComponent(shortuid.value)}`)
+    try {
+      servingCountry.value = await loadServingCountry()
+    } catch {
+      servingCountry.value = { state: 'unavailable', config: null }
+    }
     editPkey.value = trunk.value?.pkey ?? ''
     editCname.value = trunk.value?.cname ?? ''
     editDescription.value = trunk.value?.description ?? ''
@@ -120,8 +161,13 @@ async function fetchTrunk() {
     const rawTransform = (trunk.value?.transform ?? '').toString().trim()
     const isEgressPkey =
       trunk.value?.pkey === 'Egress' || trunk.value?.pkey === 'EgressFailover'
-    editTransform.value = rawTransform || (isEgressPkey ? UK_EGRESS_TRANSFORM : '')
+    editTransform.value = rawTransform || (isEgressPkey ? egressDefaultTransform.value : '')
     editInboundTransform.value = (trunk.value?.inbound_transform ?? '').toString()
+    editCosMap.value = (trunk.value?.cos_map ?? '').toString()
+    initialSendPai.value = trunkSendPai(trunk.value)
+    editSendPai.value = initialSendPai.value
+    initialIdentityPolicy.value = (trunk.value?.identity_policy ?? '').toString()
+    editIdentity.value = parseIdentityPolicy(initialIdentityPolicy.value)
     editPjsipOverlay.value = trunk.value?.pjsip_overlay ?? ''
     if (isManufacturedFleetEgress.value) {
       editActive.value = 'YES'
@@ -180,7 +226,7 @@ async function saveEdit(e) {
           transform: (() => {
             const t = editTransform.value.trim()
             if (t) return t
-            return UK_EGRESS_TRANSFORM
+            return egressDefaultTransform.value
           })()
         }
       : {
@@ -209,16 +255,29 @@ async function saveEdit(e) {
             const t = editTransform.value.trim()
             if (t) return t
             // Heal empty fleet Egress — national face must not reach Brindley strip=2 raw.
-            if (trunk.value?.pkey === 'Egress') return UK_EGRESS_TRANSFORM
+            if (trunk.value?.pkey === 'Egress') return egressDefaultTransform.value
             return undefined
           })(),
           inbound_transform: editInboundTransform.value.trim() || null
         }
+    if (supportsCosMap.value && editCosMap.value.trim() !== (trunk.value?.cos_map ?? '').toString().trim()) {
+      body.cos_map = editCosMap.value.trim() || null
+    }
+    if (supportsSendPai.value && editSendPai.value !== initialSendPai.value) {
+      body.send_pai = editSendPai.value
+    }
+    if (supportsIdentityPolicy.value) {
+      const nextPolicy = formatIdentityPolicy(editIdentity.value)
+      if (nextPolicy !== initialIdentityPolicy.value) {
+        body.identity_policy = nextPolicy || null
+      }
+    }
     if (!manufactured && auth.isAdmin) {
       body.pjsip_overlay = editPjsipOverlay.value.trim() || null
     }
     if (!manufactured && editPassword.value.trim()) body.password = editPassword.value.trim()
-    await getApiClient().put(`trunks/${encodeURIComponent(shortuid.value)}`, body)
+    const saved = await getApiClient().put(`trunks/${encodeURIComponent(shortuid.value)}`, body)
+    savedCosWarnings.value = Array.isArray(saved?.cos_warnings) ? saved.cos_warnings : []
     await fetchTrunk()
     notifyConfigSaved(toast, `Trunk saved`)
   } catch (err) {
@@ -287,6 +346,7 @@ async function confirmAndDelete() {
 
         <form class="edit-form" autocomplete="off" @submit="saveEdit">
           <p v-if="saveError" id="trunk-edit-error" class="error" role="alert">{{ saveError }}</p>
+          <CosTrunkWarning v-for="warning in savedCosWarnings" :key="warning" :message="`Saved: ${warning}`" />
 
           <div class="edit-actions edit-actions-top">
             <button type="submit" :disabled="saving">{{ saving ? 'Saving…' : 'Save' }}</button>
@@ -474,7 +534,31 @@ async function confirmAndDelete() {
             <template v-if="isManufacturedFleetEgress">
               <FormField id="edit-callerid" v-model="editCallerid" label="Caller ID" type="text" hide-help />
               <FormField id="edit-inprefix" v-model="editInprefix" label="In prefix" type="text" />
-              <FormField id="edit-transform" v-model="editTransform" label="Outbound transform" type="text" />
+              <FormField
+                id="edit-transform"
+                v-model="editTransform"
+                label="Outbound transform"
+                type="text"
+                :placeholder="countryConfig ? `e.g. ${countryConfig.transform}` : ''"
+              />
+              <CosTrunkWarning :transform="editTransform" :fleet="isFleetNode()" :active="editActive === 'YES'" />
+              <CountryCallWarnings
+                kind="trunk"
+                :enabled="!!countryConfig && auth.isAdmin"
+                :params="{ trunk: trunk?.shortuid || trunk?.pkey, inbound_transform: editInboundTransform }"
+              />
+              <FormField
+                v-if="supportsCosMap"
+                id="edit-cos_map"
+                v-model="editCosMap"
+                label="CoS mappings and service codes"
+                help-pkey="cos_map"
+                type="text"
+                :multiline="true"
+                datablock
+                :rows="3"
+                placeholder="e.g. 101"
+              />
             </template>
           </div>
 
@@ -482,15 +566,68 @@ async function confirmAndDelete() {
             <h2 class="detail-heading">Advanced</h2>
             <div class="form-fields">
               <FormField id="edit-callerid" v-model="editCallerid" label="Caller ID" type="text" hide-help />
+              <FormToggle
+                v-if="supportsSendPai"
+                id="edit-send_pai"
+                v-model="editSendPai"
+                label="Send P-Asserted-Identity (PAID)"
+                yes-value="YES"
+                no-value="NO"
+                hide-help
+                :disabled="isReadOnly('send_pai')"
+                hint="Enable this for trusted carriers that require P-Asserted-Identity, such as Gamma. Direct calls send the tenant caller ID on this header. Hairpin calls keep the original caller on From and send the tenant caller ID on P-Asserted-Identity. Withheld callers remain withheld using a Privacy header."
+              />
+              <TrunkIdentityFields
+                v-if="supportsIdentityPolicy"
+                v-model="editIdentity"
+                :disabled="isReadOnly('identity_policy')"
+              />
               <FormField id="edit-inprefix" v-model="editInprefix" label="In prefix" type="text" />
               <FormField id="edit-match" v-model="editMatch" label="Match" type="text" />
-              <FormField id="edit-transform" v-model="editTransform" label="Outbound transform" type="text" />
+              <FormField
+                id="edit-transform"
+                v-model="editTransform"
+                label="Outbound transform"
+                type="text"
+                :placeholder="countryConfig ? `e.g. ${countryConfig.transform}` : ''"
+              />
+              <CosTrunkWarning :transform="editTransform" :fleet="isFleetNode()" :active="editActive === 'YES'" />
+              <FormField
+                v-if="supportsCosMap"
+                id="edit-cos_map"
+                v-model="editCosMap"
+                label="CoS mappings and service codes"
+                help-pkey="cos_map"
+                type="text"
+                :multiline="true"
+                datablock
+                :rows="3"
+                placeholder="e.g. 101 5551234=+4419245551234"
+              />
               <FormField
                 id="edit-inbound_transform"
                 v-model="editInboundTransform"
                 label="Inbound transform"
                 type="text"
-                placeholder="e.g. 0:+44 for UK national DIDs"
+                :placeholder="countryConfig ? `e.g. ${countryConfig.inbound_transform}` : 'e.g. 0:+44 for UK national DIDs'"
+              />
+              <p v-if="countryConfig?.inbound_transform" class="country-hint">
+                Suggested inbound transform for {{ countryLabel(countryConfig) }}, if the carrier sends
+                national numbers:
+                <code>{{ countryConfig.inbound_transform }}</code>.
+                <button
+                  v-if="auth.isAdmin && !isReadOnly('inbound_transform')"
+                  type="button"
+                  class="country-use"
+                  @click="editInboundTransform = countryConfig.inbound_transform; markDirty()"
+                >
+                  Use suggested inbound transform
+                </button>
+              </p>
+              <CountryCallWarnings
+                kind="trunk"
+                :enabled="!!countryConfig && auth.isAdmin"
+                :params="{ trunk: trunk?.shortuid || trunk?.pkey, inbound_transform: editInboundTransform }"
               />
               <FormField
                 v-if="auth.isAdmin"
@@ -541,6 +678,20 @@ async function confirmAndDelete() {
 </template>
 
 <style scoped>
+.country-hint {
+  color: #475569;
+  font-size: 0.875rem;
+  overflow-wrap: anywhere;
+}
+.country-use {
+  border: 0;
+  background: none;
+  color: #2563eb;
+  cursor: pointer;
+  text-decoration: underline;
+  padding: 0;
+  font: inherit;
+}
 .detail-view {
   max-width: 52rem;
 }

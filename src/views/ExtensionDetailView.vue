@@ -9,6 +9,7 @@ import { normalizeList } from '@/utils/listResponse'
 import { fieldErrors, firstErrorMessage } from '@/utils/formErrors'
 import { maskSipPassword, sipPasswordFieldValue } from '@/utils/maskSipPassword'
 import FormField from '@/components/forms/FormField.vue'
+import CountryCallWarnings from '@/components/CountryCallWarnings.vue'
 import FormSelect from '@/components/forms/FormSelect.vue'
 import FormSegmentedPill from '@/components/forms/FormSegmentedPill.vue'
 import FormToggle from '@/components/forms/FormToggle.vue'
@@ -863,6 +864,11 @@ const panelTitleTenantSuffix = computed(() => {
               :touched="pkeyValidation.touched.value"
               :required="true"
               @blur="pkeyValidation.onBlur"
+            />
+            <CountryCallWarnings
+              kind="extension"
+              :enabled="auth.isAdmin && /^[0-9]{2,6}$/.test(String(editPkey ?? '').trim())"
+              :params="{ tenant: editCluster, number: String(editPkey ?? '').trim() }"
             />
             <div class="form-field sip-passwd-field readonly-identity">
               <label for="edit-identity-sip-user" class="form-field-label">

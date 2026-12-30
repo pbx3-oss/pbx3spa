@@ -9,6 +9,7 @@ import FormField from '@/components/forms/FormField.vue'
 import FormReadonly from '@/components/forms/FormReadonly.vue'
 import FormToggle from '@/components/forms/FormToggle.vue'
 import PanelBackLink from '@/components/PanelBackLink.vue'
+import ServingCountryPanel from '@/components/ServingCountryPanel.vue'
 import { notifyConfigSaved, refreshCommitStatusUi } from '@/utils/commitStatus'
 
 const router = useRouter()
@@ -227,7 +228,9 @@ onMounted(fetchSysglobal)
       <button type="button" class="btn btn-primary" @click="fetchSysglobal">Retry</button>
     </section>
 
-    <form v-else class="edit-form" @submit="saveEdit">
+    <ServingCountryPanel v-if="!loading && !error" @saved="fetchSysglobal" />
+
+    <form v-if="!loading && !error" class="edit-form" @submit="saveEdit">
       <p v-if="saveError" class="form-error">{{ saveError }}</p>
 
       <p class="scope-note">

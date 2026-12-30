@@ -40,7 +40,21 @@ export function useHelp() {
     if (pkey == null || pkey === '') return null
     const map = helpMap.value
     if (!map) return null
-    return map.get(String(pkey)) ?? null
+    const help = map.get(String(pkey)) ?? null
+    // Existing installations may still have the previous default help text.
+    if (
+      String(pkey) === 'cosdialplan' &&
+      help?.htext?.includes(
+        'Reserved token INTL denies destinations whose country code is not this tenant’s countrycode.'
+      )
+    ) {
+      return {
+        ...help,
+        htext:
+          'Enter the number prefixes this rule blocks, starting with + and the country dialing code, separated by spaces (for example +4470 +1264). Every number starting with one of these prefixes is blocked. To block all international calls, select Block all international calls. This blocks every external number outside the tenant country dialing code: for example, numbers outside +44 for the United Kingdom and outside +1 for the United States. The United States, Canada, and other countries and territories share +1. The stored value for this option is INTL.'
+      }
+    }
+    return help
   }
 
   return { getHelp, ensureFetched, loading, error }
