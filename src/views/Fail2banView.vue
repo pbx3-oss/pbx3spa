@@ -310,12 +310,16 @@ onMounted(load)
   align-items: center;
   gap: 0.35rem;
 }
+.detail-heading {
+  margin: 1.25rem 0 0.75rem;
+}
 .fail2ban-warn {
   background: #fff7ed;
   border: 1px solid #fdba74;
   color: #9a3412;
   padding: 0.75rem 1rem;
   border-radius: 0.375rem;
+  margin: 0 0 1rem;
 }
 .fail2ban-ok {
   color: #334155;
