@@ -131,7 +131,7 @@ SPA: normalize input (`abc789` or `abc789.example.com`) → match row → join `
 
 **Customer journey (example):** open builder SPA → “Sign in to tenant” → enter tenant shortuid (or FQDN) + email + password → GET tenant-home + instance-index → `POST {api_base_url}/auth/login` → whoami must include that shortuid in `allowed_clusters` (else reject) → lock tenant context to that UID. MSP path keeps **Manage instance** / instance picker. Fleet/Gatekeeper remains ops, not the PBX front door.
 
-**Next journey (locked 2026-12-30):** **`SPA_RECEPTION_LOGIN_REQUIREMENTS.md`** — one reception screen; tenant admin also types **fleet**; no pre-login roster.
+**Next journey (locked 2026-12-30):** **`pbx3/workingdocs/SPA_RECEPTION_LOGIN_REQUIREMENTS.md`** — one reception screen; tenant admin also types **fleet**; no pre-login roster. Workplan: **`pbx3/workingdocs/SPA_RECEPTION_LOGIN_WORKPLAN.md`**.
 
 **Still open / implement status (2026-07-23 thin slice):** Schema `tenant-home.v0.json`; Gatekeeper rebuild on register/move + `POST /api/v1/catalog/tenant-home/rebuild`; Mac `rebuild-tenant-home.sh`; SPA three-door chooser + tenant resolve. **Lab:** publish rollup once (`rebuild-tenant-home.sh` or Gatekeeper rebuild) so `/dev-catalog/catalog/tenant-home.json` (or S3) exists. Cache-Control / Phase D private catalog later.
 
